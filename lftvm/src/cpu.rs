@@ -1,0 +1,256 @@
+use std::fmt;
+use std::time::Duration;
+use std::thread;
+
+use crate::{address_decoder::AddressDecoder, peripherals::Peripheral};
+
+const OP_JAM: u8 = 0x00;
+const OP_ADC_IMM: u8 = 0x01;
+const OP_ADC_ABS: u8 = 0x02;
+const OP_ADC_ZP: u8 = 0x03;
+
+const OP_STA_ZP: u8 = 0x0A;
+const OP_STA_ZPL: u8 = 0x0B;
+
+const OP_LDA_ZP: u8 = 0x12;
+const OP_LDA_ZPL: u8 = 0x13;
+
+const OP_TLA: u8 = 0x20;
+const OP_THA: u8 = 0x21;
+const OP_TAL: u8 = 0x22;
+const OP_TAH: u8 = 0x23;
+
+pub struct CPU {
+    address_decoder: AddressDecoder,
+    en: bool,
+    ir: u8,
+    pc: u16,
+    sr: u8,
+    sp: u8,
+    a: u8,
+    h: u8,
+    l: u8
+}
+
+impl fmt::Display for CPU {
+    fn fmt(&self, fmt: &mut fmt::Formatter) -> fmt::Result {
+        write!(fmt, "PC: {:02X} ({})\t ", self.pc, self.pc)?;
+        write!(fmt, "IR: {:02X} ({})\t", self.ir, self.ir)?;
+        write!(fmt, "SR: {:02X} ({})\t ", self.sr, self.sr)?;
+        write!(fmt, "SP: {:02X} ({})\t ", self.sp, self.sp)?;
+        write!(fmt, "A: {:02X} ({})\t ", self.a, self.a)?;
+        write!(fmt, "H: {:02X} ({})\t ", self.h, self.h)?;
+        write!(fmt, "L: {:02X} ({})\t ", self.l, self.l)
+    }
+}
+
+impl CPU {
+    pub fn new() -> Self {
+        Self {
+            address_decoder: AddressDecoder::new(),
+            en: true,
+            ir: 0,
+            pc: 0,
+            sr: 0,
+            sp: 0,
+            a: 0,
+            h: 0,
+            l: 0
+        }
+    }
+
+    pub fn register_peripheral(&mut self, peripheral: Box<dyn Peripheral + Send>, start_address: u16) {
+        self.address_decoder.register_peripheral(peripheral, start_address);
+    }
+
+    fn get_neg(&self) -> bool {
+        return (self.sr & 0x80) != 0;
+    }
+
+    fn set_neg(&mut self, neg: bool) {
+        if neg {
+            self.sr |= 0x80;
+        } else {
+            self.sr &= !(0x80);
+        }
+    }
+
+    fn get_zero(&self) -> bool {
+        return (self.sr & 0x40) != 0;
+    }
+
+    fn set_zero(&mut self, z: bool) {
+        if z {
+            self.sr |= 0x40;
+        } else {
+            self.sr &= !(0x40);
+        }
+    }
+
+    fn get_carry(&self) -> bool {
+        return (self.sr & 0x20) != 0;
+    }
+
+    fn set_carry(&mut self, cr: bool) {
+        if cr {
+            self.sr |= 0x20;
+        } else {
+            self.sr &= !(0x20);
+        }
+    }
+
+    fn get_overflow(&self) -> bool {
+        return (self.sr & 0x10) != 0;
+    }
+
+    fn set_overflow(&mut self, of: bool) {
+        if of {
+            self.sr |= 0x10;
+        } else {
+            self.sr &= !(0x10);
+        }
+    }
+
+    fn fetch(&mut self) {
+        match self.address_decoder.send(self.pc, 0, false) {
+            Ok(value) => self.ir = value,
+            Err(message) => eprintln!("Fetch error: {message}")
+        }
+
+        self.pc += 1;
+    }
+
+    fn alu_adc(&mut self, op_a: u8, op_b: u8) -> u8 {
+        let (mut result, cr) = op_a.overflowing_add(op_b);
+
+        if self.get_carry() {
+            result += 1;
+        }
+
+        let of = (!(op_a ^ op_b) & (op_a ^ result)) >> 7;
+        let neg = result & 0x80 != 0;
+        let z = result == 0;
+
+        self.set_carry(cr);
+        self.set_overflow(of > 0);
+        self.set_neg(neg);
+        self.set_zero(z);
+
+        result
+    }
+
+    fn execute_adc_imm(&mut self) {
+        self.fetch();
+        self.a = self.alu_adc(self.a, self.ir);
+    }
+
+    fn execute_adc_abs(&mut self) {
+        let mut addr: u16 = 0;
+
+        self.fetch();
+        addr |= (self.ir as u16) << 8;
+
+        self.fetch();
+        addr |= self.ir as u16;
+
+        match self.address_decoder.send(addr, 0, false) {
+            Ok(value) => self.a = self.alu_adc(self.a, value),
+            Err(message) => eprintln!("[ADC ABS] Error: {message}")
+        }
+    }
+
+    fn execute_adc_zp(&mut self) {
+        self.fetch();
+
+        match self.address_decoder.send(self.ir as u16, 0, false) {
+            Ok(value) => self.a = self.alu_adc(self.a, value),
+            Err(message) => eprintln!("[ADC ZP] Error: {message}")
+        }
+    }
+
+    fn execute_sta_zp(&mut self) {
+        self.fetch();
+
+        if let Err(message) = self.address_decoder.send(self.ir as u16, self.a, true) {
+            eprintln!("Failed to store A register at {}: {}", self.ir, message);
+        }
+    }
+
+    fn execute_sta_zpl(&mut self) {
+        self.fetch();
+
+        if let Err(message) = self.address_decoder.send(((self.ir + self.l) & 0xFF) as u16, self.a, true) {
+            eprintln!("Failed to store A register at {}: {}",
+                self.ir + self.l, message);
+        }
+    }
+
+    fn execute_lda_zp(&mut self) {
+        self.fetch();
+
+        match self.address_decoder.send(self.ir as u16, 0, false) {
+            Ok(value) => self.a = value,
+            Err(message) => println!("[LDA ZP] Failed to retrieve memory at {}: {}",
+                self.ir, message)
+        }
+    }
+
+    fn execute_lda_zpl(&mut self) {
+        self.fetch();
+
+        match self.address_decoder.send(((self.ir + self.l) & 0xFF) as u16, 0, false) {
+            Ok(value) => self.a = value,
+            Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
+                self.ir + self.l, message)
+        }
+    }
+
+    fn execute_tah(&mut self) {
+        self.h = self.a;
+    }
+
+    fn execute_tal(&mut self) {
+        self.l = self.a;
+    }
+
+    fn execute_tha(&mut self) {
+        self.a = self.h;
+    }
+
+    fn execute_tla(&mut self) {
+        self.a = self.l;
+    }
+
+    fn execute(&mut self) {
+        match self.ir {
+            OP_JAM => self.en = false,
+            OP_ADC_IMM => self.execute_adc_imm(),
+            OP_ADC_ABS => self.execute_adc_abs(),
+            OP_ADC_ZP => self.execute_adc_zp(),
+            OP_STA_ZP => self.execute_sta_zp(),
+            OP_STA_ZPL => self.execute_sta_zpl(),
+            OP_LDA_ZP => self.execute_lda_zp(),
+            OP_LDA_ZPL => self.execute_lda_zpl(),
+            OP_TAH => self.execute_tah(),
+            OP_TAL => self.execute_tal(),
+            OP_THA => self.execute_tha(),
+            OP_TLA => self.execute_tla(),
+            _ => self.en = false // TODO: remove when all opcodes implemented
+        }
+    }
+
+    pub fn run(mut self, period: Duration) -> thread::JoinHandle<()>{
+        self.pc =
+            (self.address_decoder.send(0xFFFE, 0, false).unwrap() as u16) << 8 |
+            (self.address_decoder.send(0xFFFF, 0, false).unwrap() as u16);
+
+        thread::spawn(move || {
+            while self.en {
+                self.fetch();
+                println!("{self}");
+                self.execute();
+                thread::sleep(period);
+            }
+        })
+    }
+}
