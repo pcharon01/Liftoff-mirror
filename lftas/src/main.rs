@@ -22,7 +22,7 @@ fn main() {
 
     let output_filename = match cli_options.outputfilename {
         Some(filename) => filename,
-        _ => input_filename.clone() + ".vcex"
+        _ => input_filename.clone() + ".bin"
     };
 
     println!("Input file: {input_filename}");
