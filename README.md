@@ -31,6 +31,8 @@ More information is available in the README file of each individual tool.
 
 The `doc/` folder contains a partial specification for the Liftoff ISA.
 
+Liftoff assaembly code examples are provided in the `examples/` folder.
+
 ## Licensing
 
 This project is licensed under the 
