@@ -4,7 +4,6 @@ use std::thread;
 
 use crate::{address_decoder::AddressDecoder, peripherals::Peripheral};
 
-const OP_JAM: u8 = 0x00;
 const OP_ADC_IMM: u8 = 0x01;
 const OP_ADC_ABS: u8 = 0x02;
 const OP_ADC_ZP: u8 = 0x03;
@@ -223,7 +222,6 @@ impl CPU {
 
     fn execute(&mut self) {
         match self.ir {
-            OP_JAM => self.en = false,
             OP_ADC_IMM => self.execute_adc_imm(),
             OP_ADC_ABS => self.execute_adc_abs(),
             OP_ADC_ZP => self.execute_adc_zp(),
@@ -235,7 +233,7 @@ impl CPU {
             OP_TAL => self.execute_tal(),
             OP_THA => self.execute_tha(),
             OP_TLA => self.execute_tla(),
-            _ => self.en = false // TODO: remove when all opcodes implemented
+            _ => self.en = false
         }
     }
 

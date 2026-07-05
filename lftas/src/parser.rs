@@ -4,7 +4,6 @@ use peekread::BufPeekReader;
 
 use crate::lexer::{Lexer, LexerToken};
 
-const OP_JAM: u8 = 0x00;
 const OP_ADC_IMM: u8 = 0x01;
 const OP_ADC_ABS: u8 = 0x02;
 const OP_ADC_ZP: u8 = 0x03;
