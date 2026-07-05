@@ -22,7 +22,7 @@ This will compile `program.asm` to `program.asm.bin`.
 
 Similarly, the virtual machine can be invoked by running
 ```
-cargo run --bin lftvm -- -f 1 program.asm.bin
+cargo run --bin lftvm -- -m 1 program.asm.bin
 ```
 
 More information is available in the README file of each individual tool.
