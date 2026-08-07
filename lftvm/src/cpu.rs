@@ -1,4 +1,4 @@
-use std::fmt;
+use std::{eprint, fmt};
 use std::time::Duration;
 use std::thread;
 
@@ -10,9 +10,11 @@ const OP_ADC_ZP: u8 = 0x03;
 
 const OP_STA_ZP: u8 = 0x0A;
 const OP_STA_ZPL: u8 = 0x0B;
+const OP_STA_ABS: u8 = 0x0C;
 
 const OP_LDA_ZP: u8 = 0x12;
 const OP_LDA_ZPL: u8 = 0x13;
+const OP_LDA_ABS: u8 = 0x14;
 
 const OP_TLA: u8 = 0x20;
 const OP_THA: u8 = 0x21;
@@ -184,6 +186,19 @@ impl CPU {
         }
     }
 
+    fn execute_sta_abs(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        if let Err(message) = self.address_decoder.send(addh << 8 | addl, self.a, true) {
+            eprintln!("Failed to store A register at {}: {}",
+                addh << 8 | addl, message);
+        }
+    }
+
     fn execute_lda_zp(&mut self) {
         self.fetch();
 
@@ -201,6 +216,20 @@ impl CPU {
             Ok(value) => self.a = value,
             Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
                 self.ir + self.l, message)
+        }
+    }
+
+    fn execute_lda_abs(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        match self.address_decoder.send(addh << 8 | addl, self.a, false) {
+            Ok(value) => self.a = value,
+            Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
+                addh << 8 | addl, message)
         }
     }
 
@@ -227,8 +256,10 @@ impl CPU {
             OP_ADC_ZP => self.execute_adc_zp(),
             OP_STA_ZP => self.execute_sta_zp(),
             OP_STA_ZPL => self.execute_sta_zpl(),
+            OP_STA_ABS => self.execute_sta_abs(),
             OP_LDA_ZP => self.execute_lda_zp(),
             OP_LDA_ZPL => self.execute_lda_zpl(),
+            OP_LDA_ABS => self.execute_lda_abs(),
             OP_TAH => self.execute_tah(),
             OP_TAL => self.execute_tal(),
             OP_THA => self.execute_tha(),

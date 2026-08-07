@@ -10,9 +10,11 @@ const OP_ADC_ZP: u8 = 0x03;
 
 const OP_STA_ZP: u8 = 0x0A;
 const OP_STA_ZPL: u8 = 0x0B;
+const OP_STA_ABS: u8 = 0x0C;
 
 const OP_LDA_ZP: u8 = 0x12;
 const OP_LDA_ZPL: u8 = 0x13;
+const OP_LDA_ABS: u8 = 0x14;
 
 const OP_TLA: u8 = 0x20;
 const OP_THA: u8 = 0x21;
@@ -125,6 +127,12 @@ impl Parser {
 
                             let out = [OP_STA_ZP, zp];
                             self.output.write(&out).unwrap();
+                        } else {
+                            let addl = (value & 0xFF) as u8;
+                            let addh = (value >> 8) as u8;
+
+                            let out = [OP_STA_ABS, addl, addh];
+                            self.output.write(&out).unwrap();
                         }
 
                         ParserFSMState::Start
@@ -167,6 +175,12 @@ impl Parser {
                             let zp = (value & 0xFF) as u8;
 
                             let out = [OP_LDA_ZP, zp];
+                            self.output.write(&out).unwrap();
+                        } else {
+                            let addl = (value & 0xFF) as u8;
+                            let addh = (value >> 8) as u8;
+
+                            let out = [OP_LDA_ABS, addl, addh];
                             self.output.write(&out).unwrap();
                         }
 
