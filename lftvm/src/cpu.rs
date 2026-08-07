@@ -268,7 +268,7 @@ impl CPU {
         }
     }
 
-    pub fn run(mut self, period: Duration) -> thread::JoinHandle<()>{
+    pub fn run(mut self, period: Duration, print_state: bool) -> thread::JoinHandle<()>{
         self.pc =
             (self.address_decoder.send(0xFFFE, 0, false).unwrap() as u16) << 8 |
             (self.address_decoder.send(0xFFFF, 0, false).unwrap() as u16);
@@ -276,7 +276,11 @@ impl CPU {
         thread::spawn(move || {
             while self.en {
                 self.fetch();
-                println!("{self}");
+
+                if print_state {
+                    println!("{self}");
+                }
+
                 self.execute();
                 thread::sleep(period);
             }

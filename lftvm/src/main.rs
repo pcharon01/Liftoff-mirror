@@ -3,19 +3,22 @@ mod cpu;
 mod peripherals;
 
 use clap::{Args, Parser};
-use std::time::Duration;
+use std::{println, time::Duration};
 
 use crate::{cpu::CPU, peripherals::{Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory}};
 
 #[derive(Args)]
 #[group(required = true, multiple = false)]
 struct FrequencyArguments {
+    /// CPU frequency in MHz
     #[arg(long, short = 'm')]
     mhz: Option<u16>,
 
+    /// CPU frequency in kHz
     #[arg(long, short = 'k')]
     khz: Option<u16>,
 
+    /// CPU frequency in Hz
     #[arg(long, short = 'f')]
     hz: Option<u16>
 }
@@ -25,6 +28,11 @@ struct CliOptions {
     #[clap(flatten)]
     freq: FrequencyArguments,
 
+    /// Prints the state of the CPU before each instruction
+    #[arg(long, short)]
+    debug: bool,
+
+    /// Flat binary file to execute
     filename: String
 }
 
@@ -63,5 +71,7 @@ fn main() {
     cpu.register_peripheral(Box::new(rom), 0x8000);
     cpu.register_peripheral(Box::new(bootram), 0xFFFE);
 
-    cpu.run(period).join();
+    if let Err(errmsg) = cpu.run(period, cli_options.debug).join() {
+        println!("Failed to run CPU: {:?}", errmsg);
+    }
 }
