@@ -41,8 +41,10 @@ This section will be completed as the project evolves.
 | 0x03 | ADC *zeropage* | Fetches the next byte, and adds the contents of the address pointed by the byte and the carry to the contents of the A register. |
 | 0x0A | LDA *zeropage* | Fetches the next byte, and copies the value at the address pointed by this byte in the A register. |
 | 0x0B | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and load the address pointed by the calculated value in register A. |
+| 0x0C | LDA *absolute* | Fetches the two next bytes, concatenates them, and loads  the contents of the computed address in the A register. |
 | 0x12 | STA *zeropage* | Fetches the next byte, and copies the contents of the A register to the address pointed by the fetched byte. |
 | 0x13 | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and stores register A to the pointed address. |
+| 0x14 | STA *absolute* | Fetches the two next bytes, concatenates them, and stores the contents of the A register to the computed address. |
 | 0x20 | TLA | Transfers the value of L to A |
 | 0x21 | THA | Transfers the value of H to A |
 | 0x22 | TAL | Transfers the value of A to L |
