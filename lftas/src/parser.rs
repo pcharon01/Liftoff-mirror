@@ -38,7 +38,6 @@ pub enum ParserFSMState {
 pub struct Parser {
     state: ParserFSMState,
     output: BufWriter<File>,
-    status: Result<(), String>,
     lexer: Lexer
 }
 
@@ -47,7 +46,6 @@ impl Parser {
         Self {
             state: ParserFSMState::Start,
             output: BufWriter::new(output),
-            status: Ok(()),
             lexer: Lexer::new(BufPeekReader::new(input))
         }
     }
