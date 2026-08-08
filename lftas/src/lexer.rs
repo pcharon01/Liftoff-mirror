@@ -35,7 +35,8 @@ enum LexerFSMState {
 pub struct Lexer {
     token: LexerToken,
     state: LexerFSMState,
-    peekreader: BufPeekReader<File>
+    peekreader: BufPeekReader<File>,
+    current_line: usize
 }
 
 impl Lexer {
@@ -43,7 +44,8 @@ impl Lexer {
         Self {
             token: LexerToken::None,
             state: LexerFSMState::Start,
-            peekreader: peekreader
+            peekreader: peekreader,
+            current_line: 1
         }
     }
 
@@ -134,6 +136,10 @@ impl Lexer {
                         LexerFSMState::Address
                     } else if symbol == '#' {
                         LexerFSMState::Num
+                    } else if symbol == '\n' {
+                        self.current_line += 1;
+                        self.peekreader.consume(1);
+                        LexerFSMState::Start
                     } else if symbol.is_whitespace() {
                         self.peekreader.consume(1);
                         LexerFSMState::Start
@@ -334,6 +340,10 @@ impl Lexer {
             self.token = LexerToken::None;
             self.state = LexerFSMState::End;
         }
+    }
+
+    pub fn get_current_line(&self) -> usize {
+        self.current_line
     }
 
     pub fn next_token(&mut self) -> LexerToken {

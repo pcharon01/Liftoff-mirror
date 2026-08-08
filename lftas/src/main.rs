@@ -9,6 +9,9 @@ struct CliOptions {
     #[arg(short='o')]
     outputfilename: Option<String>,
 
+    #[arg(long, short)]
+    debug: bool,
+
     inputfilename: String
 }
 
@@ -21,13 +24,15 @@ fn main() {
         _ => input_filename.clone() + ".bin"
     };
 
-    println!("Input file: {input_filename}");
-    println!("Output file: {output_filename}");
+    if cli_options.debug {
+        println!("Input file: {input_filename}");
+        println!("Output file: {output_filename}");
+    }
 
     let input_file = File::open(input_filename).unwrap();
     let output_file = File::create(output_filename).unwrap();
 
-    let mut p = parser::Parser::new(input_file, output_file);
+    let mut p = parser::Parser::new(input_file, output_file, cli_options.debug);
 
     p.parse();
 }

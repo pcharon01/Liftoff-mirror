@@ -32,28 +32,32 @@ pub enum ParserFSMState {
     LdaL,
     LdaAbsZpL,
     End,
-    Error
+    Error { message: String }
 }
 
 pub struct Parser {
     state: ParserFSMState,
     output: BufWriter<File>,
-    lexer: Lexer
+    lexer: Lexer,
+    print_status: bool
 }
 
 impl Parser {
-    pub fn new(input: File, output: File) -> Self {
+    pub fn new(input: File, output: File, print_status: bool) -> Self {
         Self {
             state: ParserFSMState::Start,
             output: BufWriter::new(output),
-            lexer: Lexer::new(BufPeekReader::new(input))
+            lexer: Lexer::new(BufPeekReader::new(input)),
+            print_status: print_status
         }
     }
 
     fn step(&mut self) {
         let token = self.lexer.next_token();
 
-        println!("State: {:?}\t Token: {:?}", self.state, token);
+        if self.print_status {
+            println!("State: {:?}\t Token: {:?}", self.state, token);
+        }
 
         self.state = match self.state {
             ParserFSMState::Start => {
@@ -83,11 +87,15 @@ impl Parser {
                                 self.output.write(&out).unwrap();
                                 ParserFSMState::Start
                             },
-                            _ => ParserFSMState::Error
+                            _ => ParserFSMState::Error {
+                                message: String::from("Unknown instruction")
+                            }
                         }
                     },
                     LexerToken::None => ParserFSMState::End,
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Expected instruction")
+                    }
                 }
             },
             ParserFSMState::Adc => {
@@ -114,7 +122,9 @@ impl Parser {
 
                         ParserFSMState::Start
                     },
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Syntax error on ADC")
+                    }
                 }
             },
             ParserFSMState::Sta => {
@@ -138,17 +148,23 @@ impl Parser {
                     LexerToken::Text { content } => {
                         match content.as_str() {
                             "L" => ParserFSMState::StaL,
-                            _ => ParserFSMState::Error
+                            _ => ParserFSMState::Error {
+                                message: String::from("Expected L register")
+                            }
                         }
                     },
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Syntax error on STA")
+                    }
                 }
             },
             ParserFSMState::StaL => {
                 if let LexerToken::Comma = token {
                     ParserFSMState::StaAbsZpL
                 } else {
-                    ParserFSMState::Error
+                    ParserFSMState::Error {
+                        message: String::from("Expected comma after L")
+                    }
                 }
             },
             ParserFSMState::StaAbsZpL => {
@@ -163,7 +179,9 @@ impl Parser {
 
                         ParserFSMState::Start
                     },
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Expected address")
+                    }
                 }
             },
             ParserFSMState::Lda => {
@@ -187,17 +205,23 @@ impl Parser {
                     LexerToken::Text { content } => {
                         match content.as_str() {
                             "L" => ParserFSMState::LdaL,
-                            _ => ParserFSMState::Error
+                            _ => ParserFSMState::Error {
+                                message: String::from("Expected L register")
+                            }
                         }
                     },
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Syntax error on LDA")
+                    }
                 }
             },
             ParserFSMState::LdaL => {
                 if let LexerToken::Comma = token {
                     ParserFSMState::LdaAbsZpL
                 } else {
-                    ParserFSMState::Error
+                    ParserFSMState::Error {
+                        message: String::from("Missing comma after L")
+                    }
                 }
             },
             ParserFSMState::LdaAbsZpL => {
@@ -212,10 +236,14 @@ impl Parser {
 
                         ParserFSMState::Start
                     },
-                    _ => ParserFSMState::Error
+                    _ => ParserFSMState::Error {
+                        message: String::from("Expected address")
+                    }
                 }
             },
-            _ => ParserFSMState::Error
+            _ => ParserFSMState::Error {
+                message: String::from("Misc error")
+            }
         };
     }
 
@@ -224,12 +252,16 @@ impl Parser {
             self.step();
 
             if self.state == ParserFSMState::End {
-                println!("Compilation finished!");
+                if self.print_status {
+                    println!("Compilation finished!");
+                }
+
                 break;
             }
 
-            if self.state == ParserFSMState::Error {
-                println!("Compilation finished due to error");
+            if let ParserFSMState::Error{message} = &self.state {
+                println!("Error on line {}: {}", self.lexer.get_current_line(),
+                    message);
                 break;
             }
         }
