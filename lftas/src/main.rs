@@ -6,12 +6,15 @@ use std::fs::File;
 
 #[derive(Parser)]
 struct CliOptions {
+    /// If present, output the compiled binary to OUTPUTFILENAME
     #[arg(short='o')]
     outputfilename: Option<String>,
 
+    /// If present, print the states of the parser FSM
     #[arg(long, short)]
     debug: bool,
 
+    /// Liftoff assembly program to compile
     inputfilename: String
 }
 
