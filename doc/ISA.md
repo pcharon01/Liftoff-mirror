@@ -48,4 +48,6 @@ This section will be completed as the project evolves.
 | 0x20 | TLA | Transfers the value of L to A |
 | 0x21 | THA | Transfers the value of H to A |
 | 0x22 | TAL | Transfers the value of A to L |
-| 0x21 | TAH | Transfers the value of A to H |
+| 0x23 | TAH | Transfers the value of A to H |
+| 0x24 | CLC | Clears the Carry flag |
+| 0x25 | CLV | Cleaers the Overflow flag |

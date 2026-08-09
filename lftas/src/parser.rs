@@ -21,6 +21,9 @@ const OP_THA: u8 = 0x21;
 const OP_TAL: u8 = 0x22;
 const OP_TAH: u8 = 0x23;
 
+const OP_CLC: u8 = 0x24;
+const OP_CLV: u8 = 0x25;
+
 #[derive(Debug, PartialEq)]
 pub enum ParserFSMState {
     Start,
@@ -84,6 +87,16 @@ impl Parser {
                             },
                             "tah" => {
                                 let out = [OP_TAH];
+                                self.output.write(&out).unwrap();
+                                ParserFSMState::Start
+                            },
+                            "clc" => {
+                                let out = [OP_CLC];
+                                self.output.write(&out).unwrap();
+                                ParserFSMState::Start
+                            },
+                            "clv" => {
+                                let out = [OP_CLV];
                                 self.output.write(&out).unwrap();
                                 ParserFSMState::Start
                             },

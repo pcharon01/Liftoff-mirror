@@ -21,6 +21,9 @@ const OP_THA: u8 = 0x21;
 const OP_TAL: u8 = 0x22;
 const OP_TAH: u8 = 0x23;
 
+const OP_CLC: u8 = 0x24;
+const OP_CLV: u8 = 0x25;
+
 pub struct CPU {
     address_decoder: AddressDecoder,
     en: bool,
@@ -249,6 +252,14 @@ impl CPU {
         self.a = self.l;
     }
 
+    fn execute_clc(&mut self) {
+        self.set_carry(false);
+    }
+
+    fn execute_clv(&mut self) {
+        self.set_overflow(false);
+    }
+
     fn execute(&mut self) {
         match self.ir {
             OP_ADC_IMM => self.execute_adc_imm(),
@@ -264,6 +275,8 @@ impl CPU {
             OP_TAL => self.execute_tal(),
             OP_THA => self.execute_tha(),
             OP_TLA => self.execute_tla(),
+            OP_CLC => self.execute_clc(),
+            OP_CLV => self.execute_clv(),
             _ => self.en = false
         }
     }
