@@ -1,5 +1,6 @@
 pub mod ram;
 pub mod rom;
+pub mod textdisplay;
 
 pub trait Peripheral {
     fn new(size: usize) -> Self where Self: Sized;

@@ -5,7 +5,7 @@ mod peripherals;
 use clap::{Args, Parser};
 use std::{println, time::Duration};
 
-use crate::{cpu::CPU, peripherals::{Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory}};
+use crate::{cpu::CPU, peripherals::{Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory, textdisplay::TextDisplay}};
 
 #[derive(Args)]
 #[group(required = true, multiple = false)]
@@ -53,7 +53,8 @@ fn main() {
     }
 
     let ram = RandomAccessMemories::new(2048);
-    let mut rom = ReadOnlyMemory::new(32766);
+    let mut rom = ReadOnlyMemory::new(32764);
+    let textdisplay = TextDisplay::new(1);
 
     // Boot RAM for testing, while there is no proper compiler
     let mut bootram = RandomAccessMemories::new(2);
@@ -69,6 +70,7 @@ fn main() {
 
     cpu.register_peripheral(Box::new(ram), 0x00);
     cpu.register_peripheral(Box::new(rom), 0x8000);
+    cpu.register_peripheral(Box::new(textdisplay), 0xFFFC);
     cpu.register_peripheral(Box::new(bootram), 0xFFFE);
 
     if let Err(errmsg) = cpu.run(period, cli_options.debug).join() {
