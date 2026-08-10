@@ -3,7 +3,7 @@ mod cpu;
 mod peripherals;
 
 use clap::{Args, Parser};
-use std::{println, time::Duration};
+use std::time::Duration;
 
 use crate::{cpu::CPU, peripherals::{Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory, textdisplay::TextDisplay}};
 

@@ -1,4 +1,5 @@
-use std::{fs::File, io::{BufRead, Read}};
+use std::fs::File;
+use std::io::{BufRead, Read};
 
 use peekread::{BufPeekReader, PeekRead};
 
