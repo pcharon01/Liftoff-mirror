@@ -16,7 +16,8 @@ impl AddressDecoderPeripheral {
     }
 
     fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
-        self.peripheral.send(address - self.start_address, data, write)
+        self.peripheral
+            .send(address - self.start_address, data, write)
     }
 }
 
@@ -31,13 +32,18 @@ impl AddressDecoder {
         }
     }
 
-    pub fn register_peripheral(&mut self, peripheral: Box<dyn Peripheral + Send>, start_address: u16) {
-        let end_address = start_address
-            .overflowing_add(peripheral.size() - 1).0;
+    pub fn register_peripheral(
+        &mut self,
+        peripheral: Box<dyn Peripheral + Send>,
+        start_address: u16,
+    ) {
+        let end_address = start_address.overflowing_add(peripheral.size() - 1).0;
 
-        self.peripherals.push(
-            AddressDecoderPeripheral::new(peripheral, start_address, end_address)
-        );
+        self.peripherals.push(AddressDecoderPeripheral::new(
+            peripheral,
+            start_address,
+            end_address,
+        ));
     }
 
     pub fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
@@ -82,7 +88,10 @@ mod test {
             if i < 40 {
                 assert_eq!(adec.send(i, 0, false), Ok(0));
             } else {
-                assert_eq!(adec.send(i, 0, false), Err(format!("Address {i} not mapped to any peripheral")));
+                assert_eq!(
+                    adec.send(i, 0, false),
+                    Err(format!("Address {i} not mapped to any peripheral"))
+                );
             }
         }
     }
@@ -107,21 +116,27 @@ mod test {
             } else if i < 40 {
                 assert_eq!(adec.send(i, 0, false), Ok(0));
             } else {
-                assert_eq!(adec.send(i, 0, false), Err(format!("Address {i} not mapped to any peripheral")));
+                assert_eq!(
+                    adec.send(i, 0, false),
+                    Err(format!("Address {i} not mapped to any peripheral"))
+                );
             }
         }
 
         for i in 0..24 {
-            assert_eq!(adec.send(16+i, i as u8, true), Ok(i as u8));
+            assert_eq!(adec.send(16 + i, i as u8, true), Ok(i as u8));
         }
 
         for i in 0..=65535 {
             if i < 16 {
                 assert_eq!(adec.send(i, 0, false), Ok(i as u8));
             } else if i < 40 {
-                assert_eq!(adec.send(i, 0, false), Ok((i-16) as u8));
+                assert_eq!(adec.send(i, 0, false), Ok((i - 16) as u8));
             } else {
-                assert_eq!(adec.send(i, 0, false), Err(format!("Address {i} not mapped to any peripheral")));
+                assert_eq!(
+                    adec.send(i, 0, false),
+                    Err(format!("Address {i} not mapped to any peripheral"))
+                );
             }
         }
     }

@@ -51,12 +51,14 @@ mod test {
         assert_eq!(ram.size(), 2048);
 
         for i in 0..2048 {
-            assert_eq!(ram.send(i, (i % 256) as u8, true),
-                Ok((i % 256) as u8));
+            assert_eq!(ram.send(i, (i % 256) as u8, true), Ok((i % 256) as u8));
         }
 
         for i in 2049..65535 {
-            assert_eq!(ram.send(i, (i % 256) as u8, true), Err(format!("Address {i} out of RAM range")));
+            assert_eq!(
+                ram.send(i, (i % 256) as u8, true),
+                Err(format!("Address {i} out of RAM range"))
+            );
         }
 
         for i in 0..2048 {
@@ -75,7 +77,10 @@ mod test {
         }
 
         for i in 2049..65535 {
-            assert_eq!(ram.send(i, (i % 256) as u8, true), Err(format!("Address {i} out of RAM range")));
+            assert_eq!(
+                ram.send(i, (i % 256) as u8, true),
+                Err(format!("Address {i} out of RAM range"))
+            );
         }
 
         for i in 0..2048 {
@@ -83,7 +88,10 @@ mod test {
         }
 
         for i in 2049..65535 {
-            assert_eq!(ram.send(i, 0, false), Err(format!("Address {i} out of RAM range")));
+            assert_eq!(
+                ram.send(i, 0, false),
+                Err(format!("Address {i} out of RAM range"))
+            );
         }
 
         for i in 0..2048 {

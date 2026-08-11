@@ -9,7 +9,7 @@ use std::path::PathBuf;
 #[derive(Parser)]
 struct CliOptions {
     /// If present, output the compiled binary to OUTPUTFILENAME
-    #[arg(short='o')]
+    #[arg(short = 'o')]
     outputfilename: Option<PathBuf>,
 
     /// If present, print the states of the parser FSM

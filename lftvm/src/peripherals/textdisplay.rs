@@ -22,7 +22,7 @@ impl Peripheral for TextDisplay {
             }
 
             Ok(data)
-        } else if address == 1{
+        } else if address == 1 {
             while !self.buffer.is_empty() {
                 print!("{}", self.buffer.pop_front().unwrap() as char);
             }

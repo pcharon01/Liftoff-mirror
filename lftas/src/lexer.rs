@@ -56,7 +56,7 @@ impl Lexer {
                 let mut s = content.clone();
                 s.push(symbol);
                 LexerToken::Text { content: s }
-            },
+            }
             _ => {
                 let mut s = String::new();
                 s.push(symbol);
@@ -73,11 +73,9 @@ impl Lexer {
                 LexerToken::Address {
                     value: value * radix + digit as u16
                 }
-            },
-            _ => {
-                LexerToken::Address {
-                    value: symbol.to_digit(radix as u32).unwrap() as u16
-                }
+            }
+            _ => LexerToken::Address {
+                value: symbol.to_digit(radix as u32).unwrap() as u16
             }
         }
     }
@@ -90,11 +88,9 @@ impl Lexer {
                 LexerToken::Num {
                     value: value * radix + digit as u8
                 }
-            },
-            _ => {
-                LexerToken::Num {
-                    value: symbol.to_digit(radix as u32).unwrap() as u8
-                }
+            }
+            _ => LexerToken::Num {
+                value: symbol.to_digit(radix as u32).unwrap() as u8
             }
         }
     }
@@ -103,11 +99,7 @@ impl Lexer {
         let mut s: [u8; 1] = [0];
 
         if let Ok(size) = self.peekreader.peek().read(&mut s) {
-            if size > 0 {
-                Some(s[0] as char)
-            } else {
-                None
-            }
+            if size > 0 { Some(s[0] as char) } else { None }
         } else {
             None
         }
@@ -147,7 +139,7 @@ impl Lexer {
                     } else {
                         LexerFSMState::Text
                     }
-                },
+                }
                 LexerFSMState::Address => {
                     self.peekreader.consume(1);
 
@@ -171,7 +163,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::AddressBinValue => {
                     self.peekreader.consume(1);
 
@@ -186,7 +178,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::AddressOctValue => {
                     self.peekreader.consume(1);
 
@@ -201,7 +193,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::AddressDecValue => {
                     self.peekreader.consume(1);
 
@@ -216,7 +208,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::AddressHexValue => {
                     self.peekreader.consume(1);
 
@@ -231,7 +223,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::Num => {
                     self.peekreader.consume(1);
 
@@ -255,7 +247,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::NumBinValue => {
                     self.peekreader.consume(1);
 
@@ -270,7 +262,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::NumOctValue => {
                     self.peekreader.consume(1);
 
@@ -285,7 +277,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::NumDecValue => {
                     self.peekreader.consume(1);
 
@@ -300,7 +292,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::NumHexValue => {
                     self.peekreader.consume(1);
 
@@ -315,7 +307,7 @@ impl Lexer {
                         self.token = LexerToken::Error;
                         LexerFSMState::End
                     }
-                },
+                }
                 LexerFSMState::Text => {
                     self.text_add_char(symbol);
                     self.peekreader.consume(1);

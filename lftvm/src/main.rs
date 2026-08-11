@@ -5,7 +5,12 @@ mod peripherals;
 use clap::{Args, Parser};
 use std::time::Duration;
 
-use crate::{cpu::CPU, peripherals::{Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory, textdisplay::TextDisplay}};
+use crate::{
+    cpu::CPU,
+    peripherals::{
+        Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory, textdisplay::TextDisplay,
+    },
+};
 
 #[derive(Args)]
 #[group(required = true, multiple = false)]
@@ -41,7 +46,7 @@ fn main() {
     let cli_options = CliOptions::parse();
 
     if let Some(freq) = cli_options.freq.mhz {
-        period = Duration::from_nanos((1000/freq) as u64);
+        period = Duration::from_nanos((1000 / freq) as u64);
     }
 
     if let Some(freq) = cli_options.freq.khz {

@@ -1,6 +1,6 @@
 use std::fmt;
-use std::time::Duration;
 use std::thread;
+use std::time::Duration;
 
 use crate::{address_decoder::AddressDecoder, peripherals::Peripheral};
 
@@ -63,8 +63,13 @@ impl CPU {
         }
     }
 
-    pub fn register_peripheral(&mut self, peripheral: Box<dyn Peripheral + Send>, start_address: u16) {
-        self.address_decoder.register_peripheral(peripheral, start_address);
+    pub fn register_peripheral(
+        &mut self,
+        peripheral: Box<dyn Peripheral + Send>,
+        start_address: u16,
+    ) {
+        self.address_decoder
+            .register_peripheral(peripheral, start_address);
     }
 
     fn get_neg(&self) -> bool {
@@ -188,8 +193,11 @@ impl CPU {
             self.a,
             true
         ) {
-            eprintln!("Failed to store A register at {}: {}",
-                self.ir + self.l, message);
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                self.ir.overflowing_add(self.l).0 & 0xFF,
+                message
+            );
         }
     }
 
@@ -201,8 +209,11 @@ impl CPU {
         let addh = self.ir as u16;
 
         if let Err(message) = self.address_decoder.send(addh << 8 | addl, self.a, true) {
-            eprintln!("Failed to store A register at {}: {}",
-                addh << 8 | addl, message);
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                addh << 8 | addl,
+                message
+            );
         }
     }
 
@@ -211,22 +222,26 @@ impl CPU {
 
         match self.address_decoder.send(self.ir as u16, 0, false) {
             Ok(value) => self.a = value,
-            Err(message) => println!("[LDA ZP] Failed to retrieve memory at {}: {}",
-                self.ir, message)
+            Err(message) => eprintln!(
+                "[LDA ZP] Failed to retrieve memory at {}: {}",
+                self.ir, message
+            )
         }
     }
 
     fn execute_lda_zpl(&mut self) {
         self.fetch();
 
-        match self.address_decoder.send(
-            (self.ir.overflowing_add(self.l).0 & 0xFF) as u16,
-            0,
-            false
-        ) {
+        match self
+            .address_decoder
+            .send((self.ir.overflowing_add(self.l).0 & 0xFF) as u16, 0, false)
+        {
             Ok(value) => self.a = value,
-            Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
-                self.ir + self.l, message)
+            Err(message) => eprintln!(
+                "[LDA ZPL] Failed to retrieve memory at {}: {}",
+                self.ir + self.l,
+                message
+            )
         }
     }
 
@@ -239,8 +254,11 @@ impl CPU {
 
         match self.address_decoder.send(addh << 8 | addl, self.a, false) {
             Ok(value) => self.a = value,
-            Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
-                addh << 8 | addl, message)
+            Err(message) => println!(
+                "[LDA ZPL] Failed to retrieve memory at {}: {}",
+                addh << 8 | addl,
+                message
+            )
         }
     }
 
@@ -289,10 +307,9 @@ impl CPU {
         }
     }
 
-    pub fn run(mut self, period: Duration, print_state: bool) -> thread::JoinHandle<()>{
-        self.pc =
-            (self.address_decoder.send(0xFFFE, 0, false).unwrap() as u16) << 8 |
-            (self.address_decoder.send(0xFFFF, 0, false).unwrap() as u16);
+    pub fn run(mut self, period: Duration, print_state: bool) -> thread::JoinHandle<()> {
+        self.pc = (self.address_decoder.send(0xFFFE, 0, false).unwrap() as u16) << 8
+            | (self.address_decoder.send(0xFFFF, 0, false).unwrap() as u16);
 
         thread::spawn(move || {
             while self.en {

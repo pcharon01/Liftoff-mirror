@@ -1,7 +1,7 @@
-use std::fs::File;
-use std::io::Write;
-use std::io::BufWriter;
 use peekread::BufPeekReader;
+use std::fs::File;
+use std::io::BufWriter;
+use std::io::Write;
 
 use crate::lexer::{Lexer, LexerToken};
 
@@ -64,112 +64,102 @@ impl Parser {
         }
 
         self.state = match self.state {
-            ParserFSMState::Start => {
-                match token {
-                    LexerToken::Text { content } => {
-                        match content.to_lowercase().as_str() {
-                            "adc" => ParserFSMState::Adc,
-                            "sta" => ParserFSMState::Sta,
-                            "lda" => ParserFSMState::Lda,
-                            "tla" => {
-                                let out = [OP_TLA];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            "tha" => {
-                                let out = [OP_THA];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            "tal" => {
-                                let out = [OP_TAL];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            "tah" => {
-                                let out = [OP_TAH];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            "clc" => {
-                                let out = [OP_CLC];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            "clv" => {
-                                let out = [OP_CLV];
-                                self.output.write(&out).unwrap();
-                                ParserFSMState::Start
-                            },
-                            _ => ParserFSMState::Error {
-                                message: String::from("Unknown instruction")
-                            }
-                        }
-                    },
-                    LexerToken::None => ParserFSMState::End,
-                    _ => ParserFSMState::Error {
-                        message: String::from("Expected instruction")
-                    }
-                }
-            },
-            ParserFSMState::Adc => {
-                match token {
-                    LexerToken::Num { value } => {
-                        let out = [OP_ADC_IMM, value];
+            ParserFSMState::Start => match token {
+                LexerToken::Text { content } => match content.to_lowercase().as_str() {
+                    "adc" => ParserFSMState::Adc,
+                    "sta" => ParserFSMState::Sta,
+                    "lda" => ParserFSMState::Lda,
+                    "tla" => {
+                        let out = [OP_TLA];
                         self.output.write(&out).unwrap();
-
                         ParserFSMState::Start
-                    },
-                    LexerToken::Address { value } => {
-                        if value < 256 {
-                            let zp = (value & 0xFF) as u8;
-
-                            let out = [OP_ADC_ZP, zp];
-                            self.output.write(&out).unwrap();
-                        } else {
-                            let hi = (value & 0xFF) as u8;
-                            let lo = ((value >> 8) & 0xFF) as u8;
-                            let out = [OP_ADC_ABS, hi, lo];
-
-                            self.output.write(&out).unwrap();
-                        }
-
+                    }
+                    "tha" => {
+                        let out = [OP_THA];
+                        self.output.write(&out).unwrap();
                         ParserFSMState::Start
-                    },
+                    }
+                    "tal" => {
+                        let out = [OP_TAL];
+                        self.output.write(&out).unwrap();
+                        ParserFSMState::Start
+                    }
+                    "tah" => {
+                        let out = [OP_TAH];
+                        self.output.write(&out).unwrap();
+                        ParserFSMState::Start
+                    }
+                    "clc" => {
+                        let out = [OP_CLC];
+                        self.output.write(&out).unwrap();
+                        ParserFSMState::Start
+                    }
+                    "clv" => {
+                        let out = [OP_CLV];
+                        self.output.write(&out).unwrap();
+                        ParserFSMState::Start
+                    }
                     _ => ParserFSMState::Error {
-                        message: String::from("Syntax error on ADC")
+                        message: String::from("Unknown instruction"),
                     }
                 }
-            },
-            ParserFSMState::Sta => {
-                match token {
-                    LexerToken::Address { value } => {
-                        if value < 256 {
-                            let zp = (value & 0xFF) as u8;
+                LexerToken::None => ParserFSMState::End,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected instruction"),
+                }
+            }
+            ParserFSMState::Adc => match token {
+                LexerToken::Num { value } => {
+                    let out = [OP_ADC_IMM, value];
+                    self.output.write(&out).unwrap();
 
-                            let out = [OP_STA_ZP, zp];
-                            self.output.write(&out).unwrap();
-                        } else {
-                            let addl = (value & 0xFF) as u8;
-                            let addh = (value >> 8) as u8;
+                    ParserFSMState::Start
+                }
+                LexerToken::Address { value } => {
+                    if value < 256 {
+                        let zp = (value & 0xFF) as u8;
 
-                            let out = [OP_STA_ABS, addl, addh];
-                            self.output.write(&out).unwrap();
-                        }
+                        let out = [OP_ADC_ZP, zp];
+                        self.output.write(&out).unwrap();
+                    } else {
+                        let hi = (value & 0xFF) as u8;
+                        let lo = ((value >> 8) & 0xFF) as u8;
+                        let out = [OP_ADC_ABS, hi, lo];
 
-                        ParserFSMState::Start
-                    },
-                    LexerToken::Text { content } => {
-                        match content.as_str() {
-                            "L" => ParserFSMState::StaL,
-                            _ => ParserFSMState::Error {
-                                message: String::from("Expected L register")
-                            }
-                        }
-                    },
-                    _ => ParserFSMState::Error {
-                        message: String::from("Syntax error on STA")
+                        self.output.write(&out).unwrap();
                     }
+
+                    ParserFSMState::Start
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Syntax error on ADC"),
+                }
+            }
+            ParserFSMState::Sta => match token {
+                LexerToken::Address { value } => {
+                    if value < 256 {
+                        let zp = (value & 0xFF) as u8;
+
+                        let out = [OP_STA_ZP, zp];
+                        self.output.write(&out).unwrap();
+                    } else {
+                        let addl = (value & 0xFF) as u8;
+                        let addh = (value >> 8) as u8;
+
+                        let out = [OP_STA_ABS, addl, addh];
+                        self.output.write(&out).unwrap();
+                    }
+
+                    ParserFSMState::Start
+                }
+                LexerToken::Text { content } => match content.as_str() {
+                    "L" => ParserFSMState::StaL,
+                    _ => ParserFSMState::Error {
+                        message: String::from("Expected L register"),
+                    }
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Syntax error on STA"),
                 }
             },
             ParserFSMState::StaL => {
@@ -180,55 +170,49 @@ impl Parser {
                         message: String::from("Expected comma after L")
                     }
                 }
-            },
-            ParserFSMState::StaAbsZpL => {
-                match token {
-                    LexerToken::Address { value } => {
-                        if value < 256 {
-                            let zp = (value & 0xFF) as u8;
+            }
+            ParserFSMState::StaAbsZpL => match token {
+                LexerToken::Address { value } => {
+                    if value < 256 {
+                        let zp = (value & 0xFF) as u8;
 
-                            let out = [OP_STA_ZPL, zp];
-                            self.output.write(&out).unwrap();
-                        }
+                        let out = [OP_STA_ZPL, zp];
+                        self.output.write(&out).unwrap();
+                    }
 
-                        ParserFSMState::Start
-                    },
+                    ParserFSMState::Start
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::Lda => match token {
+                LexerToken::Address { value } => {
+                    if value < 256 {
+                        let zp = (value & 0xFF) as u8;
+
+                        let out = [OP_LDA_ZP, zp];
+                        self.output.write(&out).unwrap();
+                    } else {
+                        let addl = (value & 0xFF) as u8;
+                        let addh = (value >> 8) as u8;
+
+                        let out = [OP_LDA_ABS, addl, addh];
+                        self.output.write(&out).unwrap();
+                    }
+
+                    ParserFSMState::Start
+                }
+                LexerToken::Text { content } => match content.as_str() {
+                    "L" => ParserFSMState::LdaL,
                     _ => ParserFSMState::Error {
-                        message: String::from("Expected address")
+                        message: String::from("Expected L register")
                     }
                 }
-            },
-            ParserFSMState::Lda => {
-                match token {
-                    LexerToken::Address { value } => {
-                        if value < 256 {
-                            let zp = (value & 0xFF) as u8;
-
-                            let out = [OP_LDA_ZP, zp];
-                            self.output.write(&out).unwrap();
-                        } else {
-                            let addl = (value & 0xFF) as u8;
-                            let addh = (value >> 8) as u8;
-
-                            let out = [OP_LDA_ABS, addl, addh];
-                            self.output.write(&out).unwrap();
-                        }
-
-                        ParserFSMState::Start
-                    },
-                    LexerToken::Text { content } => {
-                        match content.as_str() {
-                            "L" => ParserFSMState::LdaL,
-                            _ => ParserFSMState::Error {
-                                message: String::from("Expected L register")
-                            }
-                        }
-                    },
-                    _ => ParserFSMState::Error {
-                        message: String::from("Syntax error on LDA")
-                    }
+                _ => ParserFSMState::Error {
+                    message: String::from("Syntax error on LDA")
                 }
-            },
+            }
             ParserFSMState::LdaL => {
                 if let LexerToken::Comma = token {
                     ParserFSMState::LdaAbsZpL
@@ -237,23 +221,21 @@ impl Parser {
                         message: String::from("Missing comma after L")
                     }
                 }
-            },
-            ParserFSMState::LdaAbsZpL => {
-                match token {
-                    LexerToken::Address { value } => {
-                        if value < 256 {
-                            let zp = (value & 0xFF) as u8;
+            }
+            ParserFSMState::LdaAbsZpL => match token {
+                LexerToken::Address { value } => {
+                    if value < 256 {
+                        let zp = (value & 0xFF) as u8;
 
-                            let out = [OP_LDA_ZPL, zp];
-                            self.output.write(&out).unwrap();
-                        }
-
-                        ParserFSMState::Start
-                    },
-                    _ => ParserFSMState::Error {
-                        message: String::from("Expected address")
+                        let out = [OP_LDA_ZPL, zp];
+                        self.output.write(&out).unwrap();
                     }
+
+                    ParserFSMState::Start
                 }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                },
             },
             _ => ParserFSMState::Error {
                 message: String::from("Misc error")
@@ -273,9 +255,12 @@ impl Parser {
                 break;
             }
 
-            if let ParserFSMState::Error{message} = &self.state {
-                println!("Error on line {}: {}", self.lexer.get_current_line(),
-                    message);
+            if let ParserFSMState::Error { message } = &self.state {
+                println!(
+                    "Error on line {}: {}",
+                    self.lexer.get_current_line(),
+                    message
+                );
                 break;
             }
         }

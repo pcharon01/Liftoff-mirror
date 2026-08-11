@@ -1,6 +1,6 @@
 use crate::peripherals::Peripheral;
-use std::io::{Read, Seek, SeekFrom};
 use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
 
 pub struct ReadOnlyMemory {
     contents: Vec<u8>
@@ -14,7 +14,7 @@ impl Peripheral for ReadOnlyMemory {
     }
 
     fn send(&mut self, address: u16, _data: u8, _write: bool) -> Result<u8, String> {
-        if (address as usize)  < self.contents.len() {
+        if (address as usize) < self.contents.len() {
             Ok(self.contents[address as usize])
         } else {
             Err(format!("Address {address} out of ROM range"))
