@@ -183,7 +183,11 @@ impl CPU {
     fn execute_sta_zpl(&mut self) {
         self.fetch();
 
-        if let Err(message) = self.address_decoder.send(((self.ir + self.l) & 0xFF) as u16, self.a, true) {
+        if let Err(message) = self.address_decoder.send(
+            (self.ir.overflowing_add(self.l).0 & 0xFF) as u16,
+            self.a,
+            true
+        ) {
             eprintln!("Failed to store A register at {}: {}",
                 self.ir + self.l, message);
         }
@@ -215,7 +219,11 @@ impl CPU {
     fn execute_lda_zpl(&mut self) {
         self.fetch();
 
-        match self.address_decoder.send(((self.ir + self.l) & 0xFF) as u16, 0, false) {
+        match self.address_decoder.send(
+            (self.ir.overflowing_add(self.l).0 & 0xFF) as u16,
+            0,
+            false
+        ) {
             Ok(value) => self.a = value,
             Err(message) => println!("[LDA ZPL] Failed to retrieve memory at {}: {}",
                 self.ir + self.l, message)
