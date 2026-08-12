@@ -1,4 +1,5 @@
 use std::fmt;
+use std::ops::BitAnd;
 use std::thread;
 use std::time::Duration;
 
@@ -51,8 +52,33 @@ pub struct CPU<'c> {
 impl fmt::Display for CPU<'_> {
     fn fmt(&self, fmt: &mut fmt::Formatter) -> fmt::Result {
         write!(fmt, "PC: {:02X} ({})\t ", self.pc, self.pc)?;
-        write!(fmt, "IR: {:02X} ({})\t", self.ir, self.ir)?;
-        write!(fmt, "SR: {:02X} ({})\t ", self.sr, self.sr)?;
+        write!(fmt, "IR: {:02X} ({})\t ", self.ir, self.ir)?;
+
+        if self.sr & 0x80 != 0 {
+            write!(fmt, "N")?;
+        } else {
+            write!(fmt, "-")?;
+        }
+
+        if self.sr & 0x40 != 0 {
+            write!(fmt, "Z")?;
+        } else {
+            write!(fmt, "-")?;
+        }
+
+        if self.sr & 0x20 != 0 {
+            write!(fmt, "C")?;
+        } else {
+            write!(fmt, "-")?;
+        }
+
+        if self.sr & 0x10 != 0 {
+            write!(fmt, "V")?;
+        } else {
+            write!(fmt, "-")?;
+        }
+
+        write!(fmt, " SR: {:02X} ({})\t ", self.sr, self.sr)?;
         write!(fmt, "SP: {:02X} ({})\t ", self.sp, self.sp)?;
         write!(fmt, "A: {:02X} ({})\t ", self.a, self.a)?;
         write!(fmt, "H: {:02X} ({})\t ", self.h, self.h)?;
