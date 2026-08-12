@@ -1,13 +1,19 @@
-use super::peripherals::Peripheral;
+use std::u16;
+
+use cpu::peripheral::{self, Peripheral};
 
 struct AddressDecoderPeripheral {
-    peripheral: Box<dyn Peripheral + Send>,
+    peripheral: Box<dyn Peripheral>,
     start_address: u16,
     end_address: u16
 }
 
 impl AddressDecoderPeripheral {
-    fn new(peripheral: Box<dyn Peripheral + Send>, start_address: u16, end_address: u16) -> Self {
+    fn new(
+        peripheral: Box<dyn Peripheral>,
+        start_address: u16,
+        end_address: u16
+    ) -> Self {
         Self {
             peripheral: peripheral,
             start_address: start_address,
@@ -15,45 +21,61 @@ impl AddressDecoderPeripheral {
         }
     }
 
-    fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
-        self.peripheral
-            .send(address - self.start_address, data, write)
+    fn send(
+        &mut self,
+        address: u16,
+        data: u8,
+        write: bool
+    ) -> Result<u8, String> {
+        self.peripheral.send(address - self.start_address, data, write)
     }
 }
 
 pub struct AddressDecoder {
-    peripherals: Vec<AddressDecoderPeripheral>,
+    peripherals: Vec<AddressDecoderPeripheral>
 }
 
 impl AddressDecoder {
-    pub fn new() -> Self {
-        Self {
-            peripherals: Vec::new(),
-        }
-    }
-
     pub fn register_peripheral(
         &mut self,
-        peripheral: Box<dyn Peripheral + Send>,
-        start_address: u16,
+        peripheral: Box<dyn Peripheral>,
+        start_address: u16
     ) {
-        let end_address = start_address.overflowing_add(peripheral.size() - 1).0;
+        let end_address = start_address
+            .overflowing_add(peripheral.size() - 1).0;
 
         self.peripherals.push(AddressDecoderPeripheral::new(
             peripheral,
             start_address,
-            end_address,
+            end_address
         ));
     }
+}
 
-    pub fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
+impl Peripheral for AddressDecoder {
+    fn new(_size: u16) -> Self {
+        Self {
+            peripherals: Vec::new()
+        }
+    }
+
+    fn send(
+        &mut self,
+        address: u16,
+        data: u8,
+        write: bool
+    ) -> Result<u8, String> {
         for peripheral in &mut self.peripherals {
             if address >= peripheral.start_address && address <= peripheral.end_address {
                 return peripheral.send(address, data, write);
             }
         }
 
-        Err(format!("Address {address} not mapped to any peripheral"))
+        Err(format!("Address 0x{:04X} not mapped to any peripheral", address))
+    }
+
+    fn size(&self) -> u16 {
+        u16::MAX
     }
 }
 
@@ -64,13 +86,13 @@ mod test {
 
     #[test]
     fn test_init() {
-        let adec = AddressDecoder::new();
+        let adec = AddressDecoder::new(0);
         assert_eq!(adec.peripherals.len(), 0);
     }
 
     #[test]
     fn test_register() {
-        let mut adec = AddressDecoder::new();
+        let mut adec = AddressDecoder::new(0);
 
         let ram1 = RandomAccessMemories::new(16);
         let ram2 = RandomAccessMemories::new(24);
@@ -90,7 +112,7 @@ mod test {
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address {i} not mapped to any peripheral"))
+                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
                 );
             }
         }
@@ -98,7 +120,7 @@ mod test {
 
     #[test]
     fn test_read_write() {
-        let mut adec = AddressDecoder::new();
+        let mut adec = AddressDecoder::new(0);
 
         let ram1 = RandomAccessMemories::new(16);
         let ram2 = RandomAccessMemories::new(24);
@@ -118,7 +140,7 @@ mod test {
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address {i} not mapped to any peripheral"))
+                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
                 );
             }
         }
@@ -135,7 +157,7 @@ mod test {
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address {i} not mapped to any peripheral"))
+                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
                 );
             }
         }

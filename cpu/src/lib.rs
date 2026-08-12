@@ -2,7 +2,8 @@ use std::fmt;
 use std::thread;
 use std::time::Duration;
 
-use crate::{address_decoder::AddressDecoder, peripherals::Peripheral};
+pub mod peripheral;
+use crate::peripheral::Peripheral;
 
 const OP_ADC_IMM: u8 = 0x01;
 const OP_ADC_ABS: u8 = 0x02;
@@ -35,8 +36,8 @@ const OP_TAH: u8 = 0x24;
 const OP_CLC: u8 = 0x25;
 const OP_CLV: u8 = 0x26;
 
-pub struct CPU {
-    address_decoder: AddressDecoder,
+pub struct CPU<'c> {
+    peripheral: &'c mut dyn Peripheral,
     en: bool,
     ir: u8,
     pc: u16,
@@ -47,7 +48,7 @@ pub struct CPU {
     l: u8
 }
 
-impl fmt::Display for CPU {
+impl fmt::Display for CPU<'_> {
     fn fmt(&self, fmt: &mut fmt::Formatter) -> fmt::Result {
         write!(fmt, "PC: {:02X} ({})\t ", self.pc, self.pc)?;
         write!(fmt, "IR: {:02X} ({})\t", self.ir, self.ir)?;
@@ -59,10 +60,10 @@ impl fmt::Display for CPU {
     }
 }
 
-impl CPU {
-    pub fn new() -> Self {
+impl<'c> CPU<'c> {
+    pub fn new(peripheral: &'c mut dyn Peripheral) -> Self {
         Self {
-            address_decoder: AddressDecoder::new(),
+            peripheral: peripheral,
             en: true,
             ir: 0,
             pc: 0,
@@ -74,19 +75,12 @@ impl CPU {
         }
     }
 
-    pub fn register_peripheral(
-        &mut self,
-        peripheral: Box<dyn Peripheral + Send>,
-        start_address: u16,
-    ) {
-        self.address_decoder
-            .register_peripheral(peripheral, start_address);
-    }
-
+    #[allow(dead_code)]
     fn get_neg(&self) -> bool {
         return (self.sr & 0x80) != 0;
     }
 
+    #[allow(dead_code)]
     fn set_neg(&mut self, neg: bool) {
         if neg {
             self.sr |= 0x80;
@@ -95,6 +89,7 @@ impl CPU {
         }
     }
 
+    #[allow(dead_code)]
     fn get_zero(&self) -> bool {
         return (self.sr & 0x40) != 0;
     }
@@ -119,6 +114,7 @@ impl CPU {
         }
     }
 
+    #[allow(dead_code)]
     fn get_overflow(&self) -> bool {
         return (self.sr & 0x10) != 0;
     }
@@ -132,7 +128,7 @@ impl CPU {
     }
 
     fn fetch(&mut self) {
-        match self.address_decoder.send(self.pc, 0, false) {
+        match self.peripheral.send(self.pc, 0, false) {
             Ok(value) => self.ir = value,
             Err(message) => eprintln!("Fetch error: {message}")
         }
@@ -173,7 +169,7 @@ impl CPU {
         self.fetch();
         addr |= self.ir as u16;
 
-        match self.address_decoder.send(addr, 0, false) {
+        match self.peripheral.send(addr, 0, false) {
             Ok(value) => self.a = self.alu_adc(self.a, value),
             Err(message) => eprintln!("[ADC ABS] Error: {message}")
         }
@@ -182,7 +178,7 @@ impl CPU {
     fn execute_adc_zp(&mut self) {
         self.fetch();
 
-        match self.address_decoder.send(self.ir as u16, 0, false) {
+        match self.peripheral.send(self.ir as u16, 0, false) {
             Ok(value) => self.a = self.alu_adc(self.a, value),
             Err(message) => eprintln!("[ADC ZP] Error: {message}")
         }
@@ -191,7 +187,7 @@ impl CPU {
     fn execute_sta_zp(&mut self) {
         self.fetch();
 
-        if let Err(message) = self.address_decoder.send(self.ir as u16, self.a, true) {
+        if let Err(message) = self.peripheral.send(self.ir as u16, self.a, true) {
             eprintln!("Failed to store A register at {}: {}", self.ir, message);
         }
     }
@@ -199,7 +195,7 @@ impl CPU {
     fn execute_sta_zpl(&mut self) {
         self.fetch();
 
-        if let Err(message) = self.address_decoder.send(
+        if let Err(message) = self.peripheral.send(
             (self.ir.overflowing_add(self.l).0 & 0xFF) as u16,
             self.a,
             true
@@ -219,7 +215,7 @@ impl CPU {
         self.fetch();
         let addh = self.ir as u16;
 
-        if let Err(message) = self.address_decoder.send(addh << 8 | addl, self.a, true) {
+        if let Err(message) = self.peripheral.send(addh << 8 | addl, self.a, true) {
             eprintln!(
                 "Failed to store A register at {}: {}",
                 addh << 8 | addl,
@@ -237,7 +233,7 @@ impl CPU {
 
         let addr = (addh << 8 | addl).overflowing_add(self.l as u16).0;
 
-        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+        if let Err(message) = self.peripheral.send(addr, self.a, true) {
             eprintln!(
                 "Failed to store A register at {}: {}",
                 addr,
@@ -255,7 +251,7 @@ impl CPU {
 
         let addr = (addh << 8 | addl).overflowing_add(self.h as u16).0;
 
-        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+        if let Err(message) = self.peripheral.send(addr, self.a, true) {
             eprintln!(
                 "Failed to store A register at {}: {}",
                 addr,
@@ -268,10 +264,10 @@ impl CPU {
         self.fetch();
         let addr = self.ir as u16 + self.l as u16;
 
-        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
-        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
+        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
 
-        if let Err(message) = self.address_decoder.send(addh << 8 | addl, self.a, true) {
+        if let Err(message) = self.peripheral.send(addh << 8 | addl, self.a, true) {
             eprintln!(
                 "Failed to store A register at {}: {}",
                 addh << 8 | addl,
@@ -284,12 +280,12 @@ impl CPU {
         self.fetch();
         let addr = self.ir as u16;
 
-        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
-        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
+        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
 
         let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
 
-        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+        if let Err(message) = self.peripheral.send(addr, self.a, true) {
             eprintln!(
                 "Failed to store A register at {}: {}",
                 addh << 8 | addl,
@@ -299,7 +295,7 @@ impl CPU {
     }
 
     fn execute_sta_cmb(&mut self) {
-        if let Err(message) = self.address_decoder.send(
+        if let Err(message) = self.peripheral.send(
             (self.h as u16) << 8 | self.l as u16,
             self.a,
             true)
@@ -320,7 +316,7 @@ impl CPU {
     fn execute_lda_zp(&mut self) {
         self.fetch();
 
-        match self.address_decoder.send(self.ir as u16, 0, false) {
+        match self.peripheral.send(self.ir as u16, 0, false) {
             Ok(value) => self.a = value,
             Err(message) => eprintln!(
                 "[LDA ZP] Failed to retrieve memory at {}: {}",
@@ -333,7 +329,7 @@ impl CPU {
         self.fetch();
 
         match self
-            .address_decoder
+            .peripheral
             .send((self.ir.overflowing_add(self.l).0 & 0xFF) as u16, 0, false)
         {
             Ok(value) => self.a = value,
@@ -352,7 +348,7 @@ impl CPU {
         self.fetch();
         let addh = self.ir as u16;
 
-        match self.address_decoder.send(addh << 8 | addl, self.a, false) {
+        match self.peripheral.send(addh << 8 | addl, self.a, false) {
             Ok(value) => self.a = value,
             Err(message) => println!(
                 "[LDA ZPL] Failed to retrieve memory at {}: {}",
@@ -371,7 +367,7 @@ impl CPU {
 
         let addr = (addl | addh << 8).overflowing_add(self.l as u16).0;
 
-        match self.address_decoder.send(addr, self.a, false) {
+        match self.peripheral.send(addr, self.a, false) {
             Ok(value) => self.a = value,
             Err(message) => println!(
                 "[LDA ABS L] Failed to retrieve memory at {}: {}",
@@ -390,7 +386,7 @@ impl CPU {
 
         let addr = (addl | addh << 8).overflowing_add(self.h as u16).0;
 
-        match self.address_decoder.send(addr, self.a, false) {
+        match self.peripheral.send(addr, self.a, false) {
             Ok(value) => self.a = value,
             Err(message) => println!(
                 "[LDA ABS L] Failed to retrieve memory at {}: {}",
@@ -404,11 +400,11 @@ impl CPU {
         self.fetch();
         let addr = self.ir as u16 + self.l as u16;
 
-        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
-        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
+        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
 
         match self
-            .address_decoder
+            .peripheral
             .send(addh << 8 | addl, 0, false)
         {
             Ok(value) => self.a = value,
@@ -424,12 +420,12 @@ impl CPU {
         self.fetch();
         let addr = self.ir as u16;
 
-        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
-        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
+        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
 
         let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
 
-        match self.address_decoder.send(addr, self.a, false) {
+        match self.peripheral.send(addr, self.a, false) {
             Ok(value) => self.a = value,
             Err(message) => eprintln!(
                 "Failed to store A register at {}: {}",
@@ -440,7 +436,7 @@ impl CPU {
     }
 
     fn execute_lda_cmb(&mut self) {
-        match self.address_decoder.send(
+        match self.peripheral.send(
             (self.h as u16) << 8 | self.l as u16,
             self.a,
             false)
@@ -510,21 +506,19 @@ impl CPU {
         }
     }
 
-    pub fn run(mut self, period: Duration, print_state: bool) -> thread::JoinHandle<()> {
-        self.pc = (self.address_decoder.send(0xFFFE, 0, false).unwrap() as u16) << 8
-            | (self.address_decoder.send(0xFFFF, 0, false).unwrap() as u16);
+    pub fn run(&mut self, period: Duration, print_state: bool) {
+        self.pc = (self.peripheral.send(0xFFFE, 0, false).unwrap() as u16) << 8
+            | (self.peripheral.send(0xFFFF, 0, false).unwrap() as u16);
 
-        thread::spawn(move || {
-            while self.en {
-                self.fetch();
+        while self.en {
+            self.fetch();
 
-                if print_state {
-                    println!("{self}");
-                }
-
-                self.execute();
-                thread::sleep(period);
+            if print_state {
+                println!("{self}");
             }
-        })
+
+            self.execute();
+            thread::sleep(period);
+        }
     }
 }

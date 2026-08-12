@@ -1,13 +1,13 @@
-use crate::peripherals::Peripheral;
+use cpu::peripheral::Peripheral;
 
 pub struct RandomAccessMemories {
     contents: Vec<u8>
 }
 
 impl Peripheral for RandomAccessMemories {
-    fn new(size: usize) -> Self {
+    fn new(size: u16) -> Self {
         Self {
-            contents: vec![0; size]
+            contents: vec![0; size as usize]
         }
     }
 

@@ -1,16 +1,14 @@
-mod address_decoder;
-mod cpu;
-mod peripherals;
-
 use clap::{Args, Parser};
 use std::time::Duration;
 
-use crate::{
-    cpu::CPU,
-    peripherals::{
-        Peripheral, ram::RandomAccessMemories, rom::ReadOnlyMemory, textdisplay::TextDisplay,
-    },
-};
+use cpu::CPU;
+use cpu::peripheral::Peripheral;
+
+mod peripherals;
+use peripherals::address_decoder::AddressDecoder;
+use peripherals::ram::RandomAccessMemories;
+use peripherals::rom::ReadOnlyMemory;
+use peripherals::textdisplay::TextDisplay;
 
 #[derive(Args)]
 #[group(required = true, multiple = false)]
@@ -57,7 +55,7 @@ fn main() {
         period = Duration::from_millis((1000 / freq) as u64);
     }
 
-    let ram = RandomAccessMemories::new(2048);
+    let mut ram = RandomAccessMemories::new(2048);
     let mut rom = ReadOnlyMemory::new(32764);
     let textdisplay = TextDisplay::new(1);
 
@@ -71,14 +69,12 @@ fn main() {
         std::process::exit(0);
     }
 
-    let mut cpu = CPU::new();
+    let mut address_decoder = AddressDecoder::new(0);
+    address_decoder.register_peripheral(Box::new(ram), 0x00);
+    address_decoder.register_peripheral(Box::new(rom), 0x8000);
+    address_decoder.register_peripheral(Box::new(textdisplay), 0xFFFC);
+    address_decoder.register_peripheral(Box::new(bootram), 0xFFFE);
 
-    cpu.register_peripheral(Box::new(ram), 0x00);
-    cpu.register_peripheral(Box::new(rom), 0x8000);
-    cpu.register_peripheral(Box::new(textdisplay), 0xFFFC);
-    cpu.register_peripheral(Box::new(bootram), 0xFFFE);
-
-    if let Err(errmsg) = cpu.run(period, cli_options.debug).join() {
-        println!("Failed to run CPU: {:?}", errmsg);
-    }
+    let mut cpu = CPU::new(&mut address_decoder);
+    cpu.run(period, cli_options.debug);
 }

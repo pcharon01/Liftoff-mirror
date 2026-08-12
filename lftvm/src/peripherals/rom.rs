@@ -1,15 +1,16 @@
-use crate::peripherals::Peripheral;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
+
+use cpu::peripheral::Peripheral;
 
 pub struct ReadOnlyMemory {
     contents: Vec<u8>
 }
 
 impl Peripheral for ReadOnlyMemory {
-    fn new(size: usize) -> Self {
+    fn new(size: u16) -> Self {
         Self {
-            contents: vec![0; size]
+            contents: vec![0; size as usize]
         }
     }
 

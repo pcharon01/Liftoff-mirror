@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use crate::peripherals::Peripheral;
+use cpu::peripheral::Peripheral;
 
 pub struct TextDisplay {
     buffer: VecDeque<u8>,
@@ -8,9 +8,9 @@ pub struct TextDisplay {
 }
 
 impl Peripheral for TextDisplay {
-    fn new(buffer_capacity: usize) -> Self {
+    fn new(buffer_capacity: u16) -> Self {
         Self {
-            buffer: VecDeque::with_capacity(buffer_capacity),
+            buffer: VecDeque::with_capacity(buffer_capacity as usize),
             buffer_capacity: buffer_capacity as u8
         }
     }
