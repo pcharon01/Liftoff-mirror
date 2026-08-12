@@ -1,5 +1,8 @@
 # The Liftoff Instruction set
 
+**⚠️ This document is obsolete and has been planned to be replaced. Its contents
+may be outdated, inaccurate and incomplete. ⚠️**
+
 The Liftoff ISA is a modified MOS6502 instruction set (opcode reordering, minor 
 registers changes and renaming), and extends it with an additional addressing 
 mode (the "combined" addressing mode).
