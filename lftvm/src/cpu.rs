@@ -11,18 +11,29 @@ const OP_ADC_ZP: u8 = 0x03;
 const OP_STA_ZP: u8 = 0x0A;
 const OP_STA_ZPL: u8 = 0x0B;
 const OP_STA_ABS: u8 = 0x0C;
+const OP_STA_ABS_L: u8 = 0x0D;
+const OP_STA_ABS_H: u8 = 0x0E;
+const OP_STA_IND_L: u8 = 0x0F;
+const OP_STA_IND_H: u8 = 0x10;
+const OP_STA_CMB: u8 = 0x11;
 
-const OP_LDA_ZP: u8 = 0x12;
-const OP_LDA_ZPL: u8 = 0x13;
-const OP_LDA_ABS: u8 = 0x14;
+const OP_LDA_IMM: u8 = 0x12;
+const OP_LDA_ZP: u8 = 0x13;
+const OP_LDA_ZPL: u8 = 0x14;
+const OP_LDA_ABS: u8 = 0x15;
+const OP_LDA_ABS_L: u8 = 0x16;
+const OP_LDA_ABS_H: u8 = 0x17;
+const OP_LDA_IND_L: u8 = 0x18;
+const OP_LDA_IND_H: u8 = 0x19;
+const OP_LDA_CMB: u8 = 0x20;
 
-const OP_TLA: u8 = 0x20;
-const OP_THA: u8 = 0x21;
-const OP_TAL: u8 = 0x22;
-const OP_TAH: u8 = 0x23;
+const OP_TLA: u8 = 0x21;
+const OP_THA: u8 = 0x22;
+const OP_TAL: u8 = 0x23;
+const OP_TAH: u8 = 0x24;
 
-const OP_CLC: u8 = 0x24;
-const OP_CLV: u8 = 0x25;
+const OP_CLC: u8 = 0x25;
+const OP_CLV: u8 = 0x26;
 
 pub struct CPU {
     address_decoder: AddressDecoder,
@@ -217,6 +228,95 @@ impl CPU {
         }
     }
 
+    fn execute_sta_abs_l(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        let addr = (addh << 8 | addl).overflowing_add(self.l as u16).0;
+
+        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                addr,
+                message
+            );
+        }
+    }
+
+    fn execute_sta_abs_h(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        let addr = (addh << 8 | addl).overflowing_add(self.h as u16).0;
+
+        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                addr,
+                message
+            );
+        }
+    }
+
+    fn execute_sta_ind_l(&mut self) {
+        self.fetch();
+        let addr = self.ir as u16 + self.l as u16;
+
+        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
+        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+
+        if let Err(message) = self.address_decoder.send(addh << 8 | addl, self.a, true) {
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                addh << 8 | addl,
+                message
+            )
+        }
+    }
+
+    fn execute_sta_ind_h(&mut self) {
+        self.fetch();
+        let addr = self.ir as u16;
+
+        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
+        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+
+        let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
+
+        if let Err(message) = self.address_decoder.send(addr, self.a, true) {
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                addh << 8 | addl,
+                message
+            )
+        }
+    }
+
+    fn execute_sta_cmb(&mut self) {
+        if let Err(message) = self.address_decoder.send(
+            (self.h as u16) << 8 | self.l as u16,
+            self.a,
+            true)
+        {
+            eprintln!(
+                "Failed to store A register at {}: {}",
+                (self.h as u16) << 8 | self.l as u16,
+                message
+            )
+        }
+    }
+
+    fn execute_lda_imm(&mut self) {
+        self.fetch();
+        self.a = self.ir;
+    }
+
     fn execute_lda_zp(&mut self) {
         self.fetch();
 
@@ -262,6 +362,98 @@ impl CPU {
         }
     }
 
+    fn execute_lda_abs_l(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        let addr = (addl | addh << 8).overflowing_add(self.l as u16).0;
+
+        match self.address_decoder.send(addr, self.a, false) {
+            Ok(value) => self.a = value,
+            Err(message) => println!(
+                "[LDA ABS L] Failed to retrieve memory at {}: {}",
+                addr,
+                message
+            )
+        }
+    }
+
+    fn execute_lda_abs_h(&mut self) {
+        self.fetch();
+        let addl = self.ir as u16;
+
+        self.fetch();
+        let addh = self.ir as u16;
+
+        let addr = (addl | addh << 8).overflowing_add(self.h as u16).0;
+
+        match self.address_decoder.send(addr, self.a, false) {
+            Ok(value) => self.a = value,
+            Err(message) => println!(
+                "[LDA ABS L] Failed to retrieve memory at {}: {}",
+                addr,
+                message
+            )
+        }
+    }
+
+    fn execute_lda_ind_l(&mut self) {
+        self.fetch();
+        let addr = self.ir as u16 + self.l as u16;
+
+        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
+        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+
+        match self
+            .address_decoder
+            .send(addh << 8 | addl, 0, false)
+        {
+            Ok(value) => self.a = value,
+            Err(message) => eprintln!(
+                "Failed to store retrieve memory at {}: {}",
+                addh << 8 | addl,
+                message
+            )
+        }
+    }
+
+    fn execute_lda_ind_h(&mut self) {
+        self.fetch();
+        let addr = self.ir as u16;
+
+        let addl = self.address_decoder.send(addr, 0, false).unwrap() as u16;
+        let addh = self.address_decoder.send(addr + 1, 0, false).unwrap() as u16;
+
+        let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
+
+        match self.address_decoder.send(addr, self.a, false) {
+            Ok(value) => self.a = value,
+            Err(message) => eprintln!(
+                "Failed to store A register at {}: {}",
+                addr,
+                message
+            )
+        }
+    }
+
+    fn execute_lda_cmb(&mut self) {
+        match self.address_decoder.send(
+            (self.h as u16) << 8 | self.l as u16,
+            self.a,
+            false)
+        {
+            Ok(value) => self.a = value,
+            Err(message) => eprintln!(
+                "Failed to store A register at {}: {}",
+                (self.h as u16) << 8 | self.l as u16,
+                message
+            )
+        }
+    }
+
     fn execute_tah(&mut self) {
         self.h = self.a;
     }
@@ -294,9 +486,20 @@ impl CPU {
             OP_STA_ZP => self.execute_sta_zp(),
             OP_STA_ZPL => self.execute_sta_zpl(),
             OP_STA_ABS => self.execute_sta_abs(),
+            OP_STA_ABS_L => self.execute_sta_abs_l(),
+            OP_STA_ABS_H => self.execute_sta_abs_h(),
+            OP_STA_IND_L => self.execute_sta_ind_l(),
+            OP_STA_IND_H => self.execute_sta_ind_h(),
+            OP_STA_CMB => self.execute_sta_cmb(),
+            OP_LDA_IMM => self.execute_lda_imm(),
             OP_LDA_ZP => self.execute_lda_zp(),
             OP_LDA_ZPL => self.execute_lda_zpl(),
             OP_LDA_ABS => self.execute_lda_abs(),
+            OP_LDA_ABS_L => self.execute_lda_abs_l(),
+            OP_LDA_ABS_H => self.execute_lda_abs_h(),
+            OP_LDA_IND_L => self.execute_lda_ind_l(),
+            OP_LDA_IND_H => self.execute_lda_ind_h(),
+            OP_LDA_CMB => self.execute_lda_cmb(),
             OP_TAH => self.execute_tah(),
             OP_TAL => self.execute_tal(),
             OP_THA => self.execute_tha(),

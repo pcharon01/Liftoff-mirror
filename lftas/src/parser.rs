@@ -12,18 +12,29 @@ const OP_ADC_ZP: u8 = 0x03;
 const OP_STA_ZP: u8 = 0x0A;
 const OP_STA_ZPL: u8 = 0x0B;
 const OP_STA_ABS: u8 = 0x0C;
+const OP_STA_ABS_L: u8 = 0x0D;
+const OP_STA_ABS_H: u8 = 0x0E;
+const OP_STA_IND_L: u8 = 0x0F;
+const OP_STA_IND_H: u8 = 0x10;
+const OP_STA_CMB: u8 = 0x11;
 
-const OP_LDA_ZP: u8 = 0x12;
-const OP_LDA_ZPL: u8 = 0x13;
-const OP_LDA_ABS: u8 = 0x14;
+const OP_LDA_IMM: u8 = 0x12;
+const OP_LDA_ZP: u8 = 0x13;
+const OP_LDA_ZPL: u8 = 0x14;
+const OP_LDA_ABS: u8 = 0x15;
+const OP_LDA_ABS_L: u8 = 0x16;
+const OP_LDA_ABS_H: u8 = 0x17;
+const OP_LDA_IND_L: u8 = 0x18;
+const OP_LDA_IND_H: u8 = 0x19;
+const OP_LDA_CMB: u8 = 0x20;
 
-const OP_TLA: u8 = 0x20;
-const OP_THA: u8 = 0x21;
-const OP_TAL: u8 = 0x22;
-const OP_TAH: u8 = 0x23;
+const OP_TLA: u8 = 0x21;
+const OP_THA: u8 = 0x22;
+const OP_TAL: u8 = 0x23;
+const OP_TAH: u8 = 0x24;
 
-const OP_CLC: u8 = 0x24;
-const OP_CLV: u8 = 0x25;
+const OP_CLC: u8 = 0x25;
+const OP_CLV: u8 = 0x26;
 
 #[derive(Debug, PartialEq)]
 pub enum ParserFSMState {
@@ -31,10 +42,28 @@ pub enum ParserFSMState {
     Adc,
     Sta,
     StaL,
+    StaH,
     StaAbsZpL,
+    StaAbsH,
+    StaIndL,
+    StaIndL2,
+    StaIndL3,
+    StaIndLEnd,
+    StaIndH,
+    StaIndHEnd,
+    StaCmb,
     Lda,
     LdaL,
+    LdaH,
     LdaAbsZpL,
+    LdaAbsH,
+    LdaIndL,
+    LdaIndL2,
+    LdaIndL3,
+    LdaIndLEnd,
+    LdaIndH,
+    LdaIndHEnd,
+    LdaCmb,
     End,
     Error { message: String }
 }
@@ -154,20 +183,31 @@ impl Parser {
                 }
                 LexerToken::Text { content } => match content.as_str() {
                     "L" => ParserFSMState::StaL,
+                    "H" => ParserFSMState::StaH,
                     _ => ParserFSMState::Error {
                         message: String::from("Expected L register"),
                     }
                 }
+                LexerToken::Lparen => ParserFSMState::StaIndL,
                 _ => ParserFSMState::Error {
                     message: String::from("Syntax error on STA"),
                 }
-            },
+            }
             ParserFSMState::StaL => {
                 if let LexerToken::Comma = token {
                     ParserFSMState::StaAbsZpL
                 } else {
                     ParserFSMState::Error {
                         message: String::from("Expected comma after L")
+                    }
+                }
+            }
+            ParserFSMState::StaH => {
+                if let LexerToken::Comma = token {
+                    ParserFSMState::StaAbsH
+                } else {
+                    ParserFSMState::Error {
+                        message: String::from("Expected comma after H")
                     }
                 }
             }
@@ -178,6 +218,12 @@ impl Parser {
 
                         let out = [OP_STA_ZPL, zp];
                         self.output.write(&out).unwrap();
+                    } else {
+                        let addh = ((value >> 8) & 0xFF) as u8;
+                        let addl = (value & 0xFF) as u8;
+
+                        let out = [OP_STA_ABS_L, addl, addh];
+                        self.output.write(&out).unwrap();
                     }
 
                     ParserFSMState::Start
@@ -186,7 +232,107 @@ impl Parser {
                     message: String::from("Expected address")
                 }
             }
+            ParserFSMState::StaAbsH => match token {
+                LexerToken::Address { value } => {
+                    let addh = ((value >> 8) & 0xFF) as u8;
+                    let addl = (value & 0xFF) as u8;
+
+                    let out = [OP_STA_ABS_H, addl, addh];
+                    self.output.write(&out).unwrap();
+
+                    ParserFSMState::Start
+                }
+                LexerToken::Lparen => ParserFSMState::StaIndH,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::StaIndL => {
+                if let LexerToken::Text { content } = token {
+                    if content == String::from("L") {
+                        ParserFSMState::StaIndL2
+                    } else if content == String::from("HL") {
+                        ParserFSMState::StaCmb
+                    } else {
+                        ParserFSMState::Error {
+                            message: String::from("Expected L register or HL")
+                        }
+                    }
+                } else {
+                    ParserFSMState::Error {
+                        message: String::from("Expected L register or HL")
+                    }
+                }
+            }
+            ParserFSMState::StaIndL2 => match token {
+                LexerToken::Comma => ParserFSMState::StaIndL3,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected comma after L")
+                }
+            }
+            ParserFSMState::StaIndL3 => match token {
+                LexerToken::Address { value } => {
+                    if value > 255 {
+                        ParserFSMState::Error {
+                            message: String::from("Indirect-L addressing only supports zeropage addresses")
+                        }
+                    } else {
+                        let out = [OP_STA_IND_L, value as u8];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::StaIndLEnd
+                    }
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::StaIndLEnd => match token {
+                LexerToken::Rparen => ParserFSMState::Start,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
+            ParserFSMState::StaIndH => match token {
+                LexerToken::Address { value } => {
+                    if value > 255 {
+                        ParserFSMState::Error {
+                            message: String::from("Indirect-H addressing only supports zeropage addresses")
+                        }
+                    } else {
+                        let out = [OP_STA_IND_H, value as u8];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::StaIndHEnd
+                    }
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::StaIndHEnd => match token {
+                LexerToken::Rparen => ParserFSMState::Start,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
+            ParserFSMState::StaCmb => match token {
+                LexerToken::Rparen => {
+                    let out = [OP_STA_CMB];
+                    self.output.write(&out).unwrap();
+                    ParserFSMState::Start
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
             ParserFSMState::Lda => match token {
+                LexerToken::Num { value } => {
+                    let out = [OP_LDA_IMM, value];
+                    self.output.write(&out).unwrap();
+
+                    ParserFSMState::Start
+                }
                 LexerToken::Address { value } => {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
@@ -205,10 +351,12 @@ impl Parser {
                 }
                 LexerToken::Text { content } => match content.as_str() {
                     "L" => ParserFSMState::LdaL,
+                    "H" => ParserFSMState::LdaH,
                     _ => ParserFSMState::Error {
                         message: String::from("Expected L register")
                     }
                 }
+                LexerToken::Lparen => ParserFSMState::LdaIndL,
                 _ => ParserFSMState::Error {
                     message: String::from("Syntax error on LDA")
                 }
@@ -222,6 +370,15 @@ impl Parser {
                     }
                 }
             }
+            ParserFSMState::LdaH => {
+                if let LexerToken::Comma = token {
+                    ParserFSMState::LdaAbsH
+                } else {
+                    ParserFSMState::Error {
+                        message: String::from("Missing comma after H")
+                    }
+                }
+            }
             ParserFSMState::LdaAbsZpL => match token {
                 LexerToken::Address { value } => {
                     if value < 256 {
@@ -229,14 +386,114 @@ impl Parser {
 
                         let out = [OP_LDA_ZPL, zp];
                         self.output.write(&out).unwrap();
+                    } else {
+                        let addh = ((value >> 8) & 0xFF) as u8;
+                        let addl = (value & 0xFF) as u8;
+
+                        let out = [OP_LDA_ABS_L, addl, addh];
+                        self.output.write(&out).unwrap();
                     }
 
                     ParserFSMState::Start
                 }
                 _ => ParserFSMState::Error {
                     message: String::from("Expected address")
-                },
-            },
+                }
+            }
+            ParserFSMState::LdaAbsH => match token {
+                LexerToken::Address { value } => {
+                    let addh = ((value >> 8) & 0xFF) as u8;
+                    let addl = (value & 0xFF) as u8;
+
+                    let out = [OP_LDA_ABS_H, addl, addh];
+                    self.output.write(&out).unwrap();
+
+                    ParserFSMState::Start
+                }
+                LexerToken::Lparen => ParserFSMState::LdaIndH,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::LdaIndL => {
+                if let LexerToken::Text { content } = token {
+                    if content == String::from("L") {
+                        ParserFSMState::LdaIndL2
+                    } else if content == String::from("HL") {
+                        ParserFSMState::LdaCmb
+                    } else {
+                        ParserFSMState::Error {
+                            message: String::from("Expected L register or HL")
+                        }
+                    }
+                } else {
+                    ParserFSMState::Error {
+                        message: String::from("Expected L register or HL")
+                    }
+                }
+            }
+            ParserFSMState::LdaIndL2 => match token {
+                LexerToken::Comma => ParserFSMState::LdaIndL3,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected comma after L")
+                }
+            }
+            ParserFSMState::LdaIndL3 => match token {
+                LexerToken::Address { value } => {
+                    if value > 255 {
+                        ParserFSMState::Error {
+                            message: String::from("Indirect-L addressing only supports zeropage addresses")
+                        }
+                    } else {
+                        let out = [OP_LDA_IND_L, value as u8];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::LdaIndLEnd
+                    }
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::LdaIndLEnd => match token {
+                LexerToken::Rparen => ParserFSMState::Start,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
+            ParserFSMState::LdaIndH => match token {
+                LexerToken::Address { value } => {
+                    if value > 255 {
+                        ParserFSMState::Error {
+                            message: String::from("Indirect-H addressing only supports zeropage addresses")
+                        }
+                    } else {
+                        let out = [OP_LDA_IND_H, value as u8];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::LdaIndHEnd
+                    }
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected address")
+                }
+            }
+            ParserFSMState::LdaIndHEnd => match token {
+                LexerToken::Rparen => ParserFSMState::Start,
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
+            ParserFSMState::LdaCmb => match token {
+                LexerToken::Rparen => {
+                    let out = [OP_LDA_CMB];
+                    self.output.write(&out).unwrap();
+                    ParserFSMState::Start
+                }
+                _ => ParserFSMState::Error {
+                    message: String::from("Expected closing bracket")
+                }
+            }
             _ => ParserFSMState::Error {
                 message: String::from("Misc error")
             }
