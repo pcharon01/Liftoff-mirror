@@ -33,6 +33,7 @@ pub enum ParserFSMState {
     LdaIndHEnd,
     LdaCmb,
     End,
+    Comment,
     Error { message: String }
 }
 
@@ -96,6 +97,7 @@ impl<'p> Parser<'p> {
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
+                    "/*" => ParserFSMState::Comment,
                     _ => ParserFSMState::Error {
                         message: String::from("Unknown instruction"),
                     }
@@ -461,6 +463,15 @@ impl<'p> Parser<'p> {
                 _ => ParserFSMState::Error {
                     message: String::from("Expected closing bracket")
                 }
+            }
+            ParserFSMState::Comment => match token {
+                LexerToken::Text { content } =>
+                    if content == "*/" {
+                        ParserFSMState::Start
+                    } else {
+                        ParserFSMState::Comment
+                    }
+                _ => ParserFSMState::Comment
             }
             _ => ParserFSMState::Error {
                 message: String::from("Misc error")
