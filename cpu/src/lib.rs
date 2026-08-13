@@ -5,36 +5,36 @@ use std::time::Duration;
 pub mod peripheral;
 use crate::peripheral::Peripheral;
 
-const OP_ADC_IMM: u8 = 0x01;
-const OP_ADC_ABS: u8 = 0x02;
-const OP_ADC_ZP: u8 = 0x03;
+pub const OP_ADC_IMM: u8 = 0x01;
+pub const OP_ADC_ABS: u8 = 0x02;
+pub const OP_ADC_ZP: u8 = 0x03;
 
-const OP_STA_ZP: u8 = 0x0A;
-const OP_STA_ZPL: u8 = 0x0B;
-const OP_STA_ABS: u8 = 0x0C;
-const OP_STA_ABS_L: u8 = 0x0D;
-const OP_STA_ABS_H: u8 = 0x0E;
-const OP_STA_IND_L: u8 = 0x0F;
-const OP_STA_IND_H: u8 = 0x10;
-const OP_STA_CMB: u8 = 0x11;
+pub const OP_STA_ZP: u8 = 0x0A;
+pub const OP_STA_ZPL: u8 = 0x0B;
+pub const OP_STA_ABS: u8 = 0x0C;
+pub const OP_STA_ABS_L: u8 = 0x0D;
+pub const OP_STA_ABS_H: u8 = 0x0E;
+pub const OP_STA_IND_L: u8 = 0x0F;
+pub const OP_STA_IND_H: u8 = 0x10;
+pub const OP_STA_CMB: u8 = 0x11;
 
-const OP_LDA_IMM: u8 = 0x12;
-const OP_LDA_ZP: u8 = 0x13;
-const OP_LDA_ZPL: u8 = 0x14;
-const OP_LDA_ABS: u8 = 0x15;
-const OP_LDA_ABS_L: u8 = 0x16;
-const OP_LDA_ABS_H: u8 = 0x17;
-const OP_LDA_IND_L: u8 = 0x18;
-const OP_LDA_IND_H: u8 = 0x19;
-const OP_LDA_CMB: u8 = 0x20;
+pub const OP_LDA_IMM: u8 = 0x12;
+pub const OP_LDA_ZP: u8 = 0x13;
+pub const OP_LDA_ZPL: u8 = 0x14;
+pub const OP_LDA_ABS: u8 = 0x15;
+pub const OP_LDA_ABS_L: u8 = 0x16;
+pub const OP_LDA_ABS_H: u8 = 0x17;
+pub const OP_LDA_IND_L: u8 = 0x18;
+pub const OP_LDA_IND_H: u8 = 0x19;
+pub const OP_LDA_CMB: u8 = 0x20;
 
-const OP_TLA: u8 = 0x21;
-const OP_THA: u8 = 0x22;
-const OP_TAL: u8 = 0x23;
-const OP_TAH: u8 = 0x24;
+pub const OP_TLA: u8 = 0x21;
+pub const OP_THA: u8 = 0x22;
+pub const OP_TAL: u8 = 0x23;
+pub const OP_TAH: u8 = 0x24;
 
-const OP_CLC: u8 = 0x25;
-const OP_CLV: u8 = 0x26;
+pub const OP_CLC: u8 = 0x25;
+pub const OP_CLV: u8 = 0x26;
 
 pub struct CPU<'c> {
     peripheral: &'c mut dyn Peripheral,

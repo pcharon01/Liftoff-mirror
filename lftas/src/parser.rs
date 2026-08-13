@@ -5,37 +5,6 @@ use std::io::Write;
 
 use crate::lexer::{Lexer, LexerToken};
 
-const OP_ADC_IMM: u8 = 0x01;
-const OP_ADC_ABS: u8 = 0x02;
-const OP_ADC_ZP: u8 = 0x03;
-
-const OP_STA_ZP: u8 = 0x0A;
-const OP_STA_ZPL: u8 = 0x0B;
-const OP_STA_ABS: u8 = 0x0C;
-const OP_STA_ABS_L: u8 = 0x0D;
-const OP_STA_ABS_H: u8 = 0x0E;
-const OP_STA_IND_L: u8 = 0x0F;
-const OP_STA_IND_H: u8 = 0x10;
-const OP_STA_CMB: u8 = 0x11;
-
-const OP_LDA_IMM: u8 = 0x12;
-const OP_LDA_ZP: u8 = 0x13;
-const OP_LDA_ZPL: u8 = 0x14;
-const OP_LDA_ABS: u8 = 0x15;
-const OP_LDA_ABS_L: u8 = 0x16;
-const OP_LDA_ABS_H: u8 = 0x17;
-const OP_LDA_IND_L: u8 = 0x18;
-const OP_LDA_IND_H: u8 = 0x19;
-const OP_LDA_CMB: u8 = 0x20;
-
-const OP_TLA: u8 = 0x21;
-const OP_THA: u8 = 0x22;
-const OP_TAL: u8 = 0x23;
-const OP_TAH: u8 = 0x24;
-
-const OP_CLC: u8 = 0x25;
-const OP_CLV: u8 = 0x26;
-
 #[derive(Debug, PartialEq)]
 pub enum ParserFSMState {
     Start,
@@ -99,32 +68,32 @@ impl Parser {
                     "sta" => ParserFSMState::Sta,
                     "lda" => ParserFSMState::Lda,
                     "tla" => {
-                        let out = [OP_TLA];
+                        let out = [cpu::OP_TLA];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
                     "tha" => {
-                        let out = [OP_THA];
+                        let out = [cpu::OP_THA];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
                     "tal" => {
-                        let out = [OP_TAL];
+                        let out = [cpu::OP_TAL];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
                     "tah" => {
-                        let out = [OP_TAH];
+                        let out = [cpu::OP_TAH];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
                     "clc" => {
-                        let out = [OP_CLC];
+                        let out = [cpu::OP_CLC];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
                     "clv" => {
-                        let out = [OP_CLV];
+                        let out = [cpu::OP_CLV];
                         self.output.write(&out).unwrap();
                         ParserFSMState::Start
                     }
@@ -139,7 +108,7 @@ impl Parser {
             }
             ParserFSMState::Adc => match token {
                 LexerToken::Num { value } => {
-                    let out = [OP_ADC_IMM, value];
+                    let out = [cpu::OP_ADC_IMM, value];
                     self.output.write(&out).unwrap();
 
                     ParserFSMState::Start
@@ -148,12 +117,12 @@ impl Parser {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
 
-                        let out = [OP_ADC_ZP, zp];
+                        let out = [cpu::OP_ADC_ZP, zp];
                         self.output.write(&out).unwrap();
                     } else {
                         let hi = (value & 0xFF) as u8;
                         let lo = ((value >> 8) & 0xFF) as u8;
-                        let out = [OP_ADC_ABS, hi, lo];
+                        let out = [cpu::OP_ADC_ABS, hi, lo];
 
                         self.output.write(&out).unwrap();
                     }
@@ -169,13 +138,13 @@ impl Parser {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
 
-                        let out = [OP_STA_ZP, zp];
+                        let out = [cpu::OP_STA_ZP, zp];
                         self.output.write(&out).unwrap();
                     } else {
                         let addl = (value & 0xFF) as u8;
                         let addh = (value >> 8) as u8;
 
-                        let out = [OP_STA_ABS, addl, addh];
+                        let out = [cpu::OP_STA_ABS, addl, addh];
                         self.output.write(&out).unwrap();
                     }
 
@@ -216,13 +185,13 @@ impl Parser {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
 
-                        let out = [OP_STA_ZPL, zp];
+                        let out = [cpu::OP_STA_ZPL, zp];
                         self.output.write(&out).unwrap();
                     } else {
                         let addh = ((value >> 8) & 0xFF) as u8;
                         let addl = (value & 0xFF) as u8;
 
-                        let out = [OP_STA_ABS_L, addl, addh];
+                        let out = [cpu::OP_STA_ABS_L, addl, addh];
                         self.output.write(&out).unwrap();
                     }
 
@@ -237,7 +206,7 @@ impl Parser {
                     let addh = ((value >> 8) & 0xFF) as u8;
                     let addl = (value & 0xFF) as u8;
 
-                    let out = [OP_STA_ABS_H, addl, addh];
+                    let out = [cpu::OP_STA_ABS_H, addl, addh];
                     self.output.write(&out).unwrap();
 
                     ParserFSMState::Start
@@ -277,7 +246,7 @@ impl Parser {
                             message: String::from("Indirect-L addressing only supports zeropage addresses")
                         }
                     } else {
-                        let out = [OP_STA_IND_L, value as u8];
+                        let out = [cpu::OP_STA_IND_L, value as u8];
                         self.output.write(&out).unwrap();
 
                         ParserFSMState::StaIndLEnd
@@ -300,7 +269,7 @@ impl Parser {
                             message: String::from("Indirect-H addressing only supports zeropage addresses")
                         }
                     } else {
-                        let out = [OP_STA_IND_H, value as u8];
+                        let out = [cpu::OP_STA_IND_H, value as u8];
                         self.output.write(&out).unwrap();
 
                         ParserFSMState::StaIndHEnd
@@ -318,7 +287,7 @@ impl Parser {
             }
             ParserFSMState::StaCmb => match token {
                 LexerToken::Rparen => {
-                    let out = [OP_STA_CMB];
+                    let out = [cpu::OP_STA_CMB];
                     self.output.write(&out).unwrap();
                     ParserFSMState::Start
                 }
@@ -328,7 +297,7 @@ impl Parser {
             }
             ParserFSMState::Lda => match token {
                 LexerToken::Num { value } => {
-                    let out = [OP_LDA_IMM, value];
+                    let out = [cpu::OP_LDA_IMM, value];
                     self.output.write(&out).unwrap();
 
                     ParserFSMState::Start
@@ -337,13 +306,13 @@ impl Parser {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
 
-                        let out = [OP_LDA_ZP, zp];
+                        let out = [cpu::OP_LDA_ZP, zp];
                         self.output.write(&out).unwrap();
                     } else {
                         let addl = (value & 0xFF) as u8;
                         let addh = (value >> 8) as u8;
 
-                        let out = [OP_LDA_ABS, addl, addh];
+                        let out = [cpu::OP_LDA_ABS, addl, addh];
                         self.output.write(&out).unwrap();
                     }
 
@@ -384,13 +353,13 @@ impl Parser {
                     if value < 256 {
                         let zp = (value & 0xFF) as u8;
 
-                        let out = [OP_LDA_ZPL, zp];
+                        let out = [cpu::OP_LDA_ZPL, zp];
                         self.output.write(&out).unwrap();
                     } else {
                         let addh = ((value >> 8) & 0xFF) as u8;
                         let addl = (value & 0xFF) as u8;
 
-                        let out = [OP_LDA_ABS_L, addl, addh];
+                        let out = [cpu::OP_LDA_ABS_L, addl, addh];
                         self.output.write(&out).unwrap();
                     }
 
@@ -405,7 +374,7 @@ impl Parser {
                     let addh = ((value >> 8) & 0xFF) as u8;
                     let addl = (value & 0xFF) as u8;
 
-                    let out = [OP_LDA_ABS_H, addl, addh];
+                    let out = [cpu::OP_LDA_ABS_H, addl, addh];
                     self.output.write(&out).unwrap();
 
                     ParserFSMState::Start
@@ -445,7 +414,7 @@ impl Parser {
                             message: String::from("Indirect-L addressing only supports zeropage addresses")
                         }
                     } else {
-                        let out = [OP_LDA_IND_L, value as u8];
+                        let out = [cpu::OP_LDA_IND_L, value as u8];
                         self.output.write(&out).unwrap();
 
                         ParserFSMState::LdaIndLEnd
@@ -468,7 +437,7 @@ impl Parser {
                             message: String::from("Indirect-H addressing only supports zeropage addresses")
                         }
                     } else {
-                        let out = [OP_LDA_IND_H, value as u8];
+                        let out = [cpu::OP_LDA_IND_H, value as u8];
                         self.output.write(&out).unwrap();
 
                         ParserFSMState::LdaIndHEnd
@@ -486,7 +455,7 @@ impl Parser {
             }
             ParserFSMState::LdaCmb => match token {
                 LexerToken::Rparen => {
-                    let out = [OP_LDA_CMB];
+                    let out = [cpu::OP_LDA_CMB];
                     self.output.write(&out).unwrap();
                     ParserFSMState::Start
                 }
