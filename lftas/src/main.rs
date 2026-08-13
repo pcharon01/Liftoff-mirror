@@ -48,7 +48,7 @@ fn main() {
     };
 
     let mut input_buffer = String::new();
-    if let Err(err) = input_file.read_to_string(&mut buffer) {
+    if let Err(err) = input_file.read_to_string(&mut input_buffer) {
         eprintln!("Failed to read {}: {}", input_file_name.display(), err);
     }
 
