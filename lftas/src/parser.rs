@@ -1,5 +1,3 @@
-use std::fs::File;
-use std::io::BufWriter;
 use std::io::Write;
 
 use crate::lexer::{Lexer, LexerToken};
@@ -39,16 +37,16 @@ pub enum ParserFSMState {
 
 pub struct Parser<'p> {
     state: ParserFSMState,
-    output: BufWriter<File>,
+    output: &'p mut dyn Write,
     lexer: Lexer<'p>,
     print_status: bool
 }
 
 impl<'p> Parser<'p> {
-    pub fn new(input: &'p String, output: File, print_status: bool) -> Self {
+    pub fn new(input: &'p String, output: &'p mut dyn Write, print_status: bool) -> Self {
         Self {
             state: ParserFSMState::Start,
-            output: BufWriter::new(output),
+            output: output,// BufWriter::new(output),
             lexer: Lexer::new(input),
             print_status: print_status
         }

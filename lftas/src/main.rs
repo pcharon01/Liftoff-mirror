@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, BufWriter};
 use std::path::PathBuf;
 
 use clap::Parser;
@@ -47,13 +47,29 @@ fn main() {
         }
     };
 
-    let mut buffer = String::new();
+    let mut input_buffer = String::new();
     if let Err(err) = input_file.read_to_string(&mut buffer) {
         eprintln!("Failed to read {}: {}", input_file_name.display(), err);
     }
 
-    let output_file = File::create(output_file_name).unwrap();
+    let output_file = match File::create(&output_file_name) {
+        Ok(file) => file,
+        Err(err) => {
+            eprintln!(
+                "Failed to create {}: {}",
+                output_file_name.display(),
+                err
+            );
+            std::process::exit(0);
+        }
+    };
 
-    let mut p = parser::Parser::new(&buffer, output_file, cli_options.print_state);
+    let mut output_buffer = BufWriter::new(output_file);
+
+    let mut p = parser::Parser::new(
+        &input_buffer,
+        &mut output_buffer,
+        cli_options.print_state
+    );
     p.parse();
 }
