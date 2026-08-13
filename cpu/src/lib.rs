@@ -1,5 +1,4 @@
 use std::fmt;
-use std::ops::BitAnd;
 use std::thread;
 use std::time::Duration;
 

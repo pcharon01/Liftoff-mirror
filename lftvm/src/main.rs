@@ -55,7 +55,7 @@ fn main() {
         period = Duration::from_millis((1000 / freq) as u64);
     }
 
-    let mut ram = RandomAccessMemories::new(2048);
+    let ram = RandomAccessMemories::new(2048);
     let mut rom = ReadOnlyMemory::new(32764);
     let textdisplay = TextDisplay::new(1);
 

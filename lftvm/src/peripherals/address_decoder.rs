@@ -1,6 +1,6 @@
 use std::u16;
 
-use cpu::peripheral::{self, Peripheral};
+use cpu::peripheral::Peripheral;
 
 struct AddressDecoderPeripheral {
     peripheral: Box<dyn Peripheral>,
