@@ -1,47 +1,59 @@
-mod lexer;
-mod parser;
+use std::fs::File;
+use std::io::Read;
+use std::path::PathBuf;
 
 use clap::Parser;
 
-use std::fs::File;
-use std::path::PathBuf;
+mod lexer;
+mod parser;
 
 #[derive(Parser)]
 struct CliOptions {
     /// If present, output the compiled binary to OUTPUTFILENAME
     #[arg(short = 'o')]
-    outputfilename: Option<PathBuf>,
+    output_file_name: Option<PathBuf>,
 
-    /// If present, print the states of the parser FSM
-    #[arg(long, short)]
-    debug: bool,
+    /// If present, prints the state of the parser FSM
+    #[arg(short = 'd')]
+    print_state: bool,
 
     /// Liftoff assembly program to compile
-    inputfilename: PathBuf
+    input_file_name: PathBuf
 }
 
 fn main() {
     let cli_options = CliOptions::parse();
-    let input_filename = cli_options.inputfilename;
+    let input_file_name = cli_options.input_file_name;
 
-    let output_filename = match cli_options.outputfilename {
+    let output_file_name = match cli_options.output_file_name {
         Some(filename) => filename,
         _ => {
-            let mut output_filename = input_filename.clone();
-            output_filename.set_extension("bin");
-            output_filename
+            let mut output_file_name = input_file_name.clone();
+            output_file_name.set_extension("bin");
+            output_file_name
         }
     };
 
-    if cli_options.debug {
-        println!("Input file: {}", input_filename.display());
-        println!("Output file: {}", output_filename.display());
+    if cli_options.print_state {
+        println!("Input file: {}", input_file_name.display());
+        println!("Output file: {}", output_file_name.display());
     }
 
-    let input_file = File::open(input_filename).unwrap();
-    let output_file = File::create(output_filename).unwrap();
+    let mut input_file = match File::open(&input_file_name) {
+        Ok(file) => file,
+        Err(err) => {
+            eprintln!("Failed to open {}: {}", input_file_name.display(), err);
+            std::process::exit(0);
+        }
+    };
 
-    let mut p = parser::Parser::new(input_file, output_file, cli_options.debug);
+    let mut buffer = String::new();
+    if let Err(err) = input_file.read_to_string(&mut buffer) {
+        eprintln!("Failed to read {}: {}", input_file_name.display(), err);
+    }
 
+    let output_file = File::create(output_file_name).unwrap();
+
+    let mut p = parser::Parser::new(&buffer, output_file, cli_options.print_state);
     p.parse();
 }

@@ -1,4 +1,3 @@
-use peekread::BufPeekReader;
 use std::fs::File;
 use std::io::BufWriter;
 use std::io::Write;
@@ -37,19 +36,19 @@ pub enum ParserFSMState {
     Error { message: String }
 }
 
-pub struct Parser {
+pub struct Parser<'p> {
     state: ParserFSMState,
     output: BufWriter<File>,
-    lexer: Lexer,
+    lexer: Lexer<'p>,
     print_status: bool
 }
 
-impl Parser {
-    pub fn new(input: File, output: File, print_status: bool) -> Self {
+impl<'p> Parser<'p> {
+    pub fn new(input: &'p String, output: File, print_status: bool) -> Self {
         Self {
             state: ParserFSMState::Start,
             output: BufWriter::new(output),
-            lexer: Lexer::new(BufPeekReader::new(input)),
+            lexer: Lexer::new(input),
             print_status: print_status
         }
     }

@@ -1,7 +1,5 @@
-use std::fs::File;
-use std::io::{BufRead, Read};
-
-use peekread::{BufPeekReader, PeekRead};
+use std::iter::Peekable;
+use std::str::Chars;
 
 #[derive(Debug, PartialEq, Clone)]
 pub enum LexerToken {
@@ -33,19 +31,19 @@ enum LexerFSMState {
     End
 }
 
-pub struct Lexer {
+pub struct Lexer<'l> {
     token: LexerToken,
     state: LexerFSMState,
-    peekreader: BufPeekReader<File>,
+    buffer: Peekable<Chars<'l>>,
     current_line: usize
 }
 
-impl Lexer {
-    pub fn new(peekreader: BufPeekReader<File>) -> Self {
+impl<'l> Lexer<'l> {
+    pub fn new(buffer: &'l String) -> Self {
         Self {
             token: LexerToken::None,
             state: LexerFSMState::Start,
-            peekreader: peekreader,
+            buffer: buffer.chars().peekable(),
             current_line: 1
         }
     }
@@ -96,10 +94,8 @@ impl Lexer {
     }
 
     fn next_symbol(&mut self) -> Option<char> {
-        let mut s: [u8; 1] = [0];
-
-        if let Ok(size) = self.peekreader.peek().read(&mut s) {
-            if size > 0 { Some(s[0] as char) } else { None }
+        if let Some(s) = self.buffer.peek() {
+            Some(*s)
         } else {
             None
         }
@@ -111,19 +107,19 @@ impl Lexer {
                 LexerFSMState::Start => {
                     if symbol == ':' {
                         self.token = LexerToken::Colon;
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::End
                     } else if symbol == ',' {
                         self.token = LexerToken::Comma;
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::End
                     } else if symbol == '(' {
                         self.token = LexerToken::Lparen;
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::End
                     } else if symbol == ')' {
                         self.token = LexerToken::Rparen;
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::End
                     } else if symbol == '$' {
                         LexerFSMState::Address
@@ -131,17 +127,17 @@ impl Lexer {
                         LexerFSMState::Num
                     } else if symbol == '\n' {
                         self.current_line += 1;
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::Start
                     } else if symbol.is_whitespace() {
-                        self.peekreader.consume(1);
+                        self.buffer.next();
                         LexerFSMState::Start
                     } else {
                         LexerFSMState::Text
                     }
                 }
                 LexerFSMState::Address => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol == 'b' {
@@ -165,7 +161,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::AddressBinValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol == '0' || symbol == '1' {
@@ -180,7 +176,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::AddressOctValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_digit() && symbol.to_digit(10).unwrap() < 8 {
@@ -195,7 +191,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::AddressDecValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_digit() {
@@ -210,7 +206,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::AddressHexValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_hexdigit() {
@@ -225,7 +221,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::Num => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol == 'b' {
@@ -249,7 +245,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::NumBinValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol == '0' || symbol == '1' {
@@ -264,7 +260,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::NumOctValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_digit() && symbol.to_digit(10).unwrap() < 8 {
@@ -279,7 +275,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::NumDecValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_digit() {
@@ -294,7 +290,7 @@ impl Lexer {
                     }
                 }
                 LexerFSMState::NumHexValue => {
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol.is_ascii_hexdigit() {
@@ -310,7 +306,7 @@ impl Lexer {
                 }
                 LexerFSMState::Text => {
                     self.text_add_char(symbol);
-                    self.peekreader.consume(1);
+                    self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
                         if symbol == ':' || symbol == '(' || symbol == ')' || symbol == ',' {
