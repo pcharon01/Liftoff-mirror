@@ -6,6 +6,7 @@ use clap::Parser;
 
 mod lexer;
 mod parser;
+mod opcodes;
 
 #[derive(Parser)]
 struct CliOptions {

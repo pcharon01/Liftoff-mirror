@@ -1,35 +1,26 @@
+use std::collections::HashMap;
 use std::io::Write;
 
 use crate::lexer::{Lexer, LexerToken};
+use crate::opcodes::{self, AddressingMode};
+
+type Instruction = HashMap<AddressingMode, u8>;
 
 #[derive(Debug, PartialEq)]
 pub enum ParserFSMState {
     Start,
-    Adc,
-    Lda,
-    LdaB,
-    LdaBHL,
-    LdaBL,
-    LdaBLC,
-    LdaBLCA,
-    LdaH,
-    LdaHC,
-    LdaHCB,
-    LdaHCBA,
-    LdaL,
-    LdaLC,
-    Sta,
-    StaB,
-    StaBHL,
-    StaBL,
-    StaBLC,
-    StaBLCA,
-    StaH,
-    StaHC,
-    StaHCB,
-    StaHCBA,
-    StaL,
-    StaLC,
+    NotImplied { instruction: Instruction },
+    HasB { instruction: Instruction },
+    Combined { instruction: Instruction },
+    HasBL { instruction: HashMap<AddressingMode, u8 >},
+    IndirectL { instruction: Instruction },
+    IndirectL2,
+    HasH { instruction: Instruction },
+    HasHC { instruction: Instruction },
+    IndirectH { instruction: Instruction },
+    IndirectH2,
+    HasL { instruction: Instruction },
+    HasLC { instruction: Instruction },
     Comment,
     End,
     Error { message: String }
@@ -39,7 +30,8 @@ pub struct Parser<'p> {
     state: ParserFSMState,
     output: &'p mut dyn Write,
     lexer: Lexer<'p>,
-    print_state: bool
+    print_state: bool,
+    opcodes: HashMap<String, Instruction>
 }
 
 impl<'p> Parser<'p> {
@@ -52,7 +44,8 @@ impl<'p> Parser<'p> {
             state: ParserFSMState::Start,
             output: output,
             lexer: Lexer::new(input),
-            print_state: print_state
+            print_state: print_state,
+            opcodes: opcodes::generate_opcodes_table()
         }
     }
 
@@ -63,384 +56,173 @@ impl<'p> Parser<'p> {
             println!("State: {:?}\t Token: {:?}", self.state, token);
         }
 
-        self.state = match self.state {
+        self.state = match &self.state {
             ParserFSMState::Start => match token {
                 LexerToken::Text { content } => match content.to_lowercase().as_str() {
                     "/*" => ParserFSMState::Comment,
-                    "adc" => ParserFSMState::Adc,
-                    "clc" => {
-                        let out = [cpu::OP_CLC];
-                        self.output.write(&out).unwrap();
+                    _ =>
+                        if let Some(instruction) = self.opcodes.get(&content.to_lowercase()) {
+                            if let Some(&opcode) = instruction.get(&AddressingMode::Implied) {
+                                let out = [opcode];
+                                self.output.write(&out).unwrap();
 
-                        ParserFSMState::Start
-                    }
-                    "clv" => {
-                        let out = [cpu::OP_CLV];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::Start
-                    }
-                    "lda" => ParserFSMState::Lda,
-                    "sta" => ParserFSMState::Sta,
-                    "tah" => {
-                        let out = [cpu::OP_TAH];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::Start
-                    }
-                    "tal" => {
-                        let out = [cpu::OP_TAL];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::Start
-                    }
-                    "tha" => {
-                        let out = [cpu::OP_THA];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::Start
-                    }
-                    "tla" => {
-                        let out = [cpu::OP_TLA];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::Start
-                    }
-                    _ => ParserFSMState::Error {
-                        message: format!("Unexpected token: {}", content)
-                    }
+                                ParserFSMState::Start
+                            } else {
+                                ParserFSMState::NotImplied { instruction: instruction.clone() }
+                            }
+                        } else {
+                            ParserFSMState::Error {
+                                message: format!("Unexpected token: {}", content)
+                            }
+                        }
                 }
                 LexerToken::None => ParserFSMState::End,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected instruction")
-                }
+                _ => ParserFSMState::Error { message: String::from("Expected instruction") }
             }
-            ParserFSMState::Adc => match token {
-                LexerToken::Num { value } => {
-                    let out = [cpu::OP_ADC_IMM, value];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Syntax error on ADC")
-                }
-            }
-            ParserFSMState::Lda => match token {
-                LexerToken::Num { value } => {
-                    let out = [cpu::OP_LDA_IMM, value];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
+            ParserFSMState::NotImplied { instruction } => match token {
                 LexerToken::Text { content } => match content.as_str() {
-                    "H" => ParserFSMState::LdaH,
-                    "L" => ParserFSMState::LdaL,
-                    _ => ParserFSMState::Error {
-                        message: format!(
-                            "Unexpected token after LDA: {}",
-                            content
-                        )
-                    }
+                    "H" => ParserFSMState::HasH { instruction: instruction.clone() },
+                    "L" => ParserFSMState::HasL { instruction: instruction.clone() },
+                    _ => ParserFSMState::Error { message: format!("Unexpected token: {}", content) }
                 }
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_LDA_ZP, value as u8];
+                LexerToken::Num { value } =>
+                    if let Some(&opcode) = instruction.get(&AddressingMode::Immediate) {
+                        let out = [opcode, value];
                         self.output.write(&out).unwrap();
-                    } else {
-                        let addh = ((value >> 8) & 0xFF) as u8;
-                        let addl = (value & 0xFF) as u8;
 
-                        let out = [cpu::OP_LDA_ABS, addl, addh];
-                        self.output.write(&out).unwrap();
-                    }
-
-                    ParserFSMState::Start
-                }
-                LexerToken::Lparen => ParserFSMState::LdaB,
-                _ => ParserFSMState::Error {
-                    message: String::from("Syntax error on LDA")
-                }
-            }
-            ParserFSMState::LdaB => match token {
-                LexerToken::Text { content } => {
-                    if content == "L" {
-                        ParserFSMState::LdaBL
-                    } else if content == "HL" {
-                        ParserFSMState::LdaBHL
+                        ParserFSMState::Start
                     } else {
                         ParserFSMState::Error {
-                            message: String::from("Expected L after opening bracket")
+                            message: format!("Instruction does not support immediate addressing")
                         }
                     }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected L after opening bracket")
-                }
-            }
-            ParserFSMState::LdaBHL => match token {
-                LexerToken::Rparen => {
-                    let out = [cpu::OP_LDA_CMB];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing brace")
-                }
-            }
-            ParserFSMState::LdaBL => match token {
-                LexerToken::Comma => ParserFSMState::LdaBLC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after L")
-                }
-            }
-            ParserFSMState::LdaBLC => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_LDA_IND_L, value as u8];
+                LexerToken::Address { value } =>
+                    if value < 256 && let Some(&opcode) = instruction.get(&AddressingMode::ZeroPage) {
+                        let out = [opcode, value.try_into().unwrap()];
                         self.output.write(&out).unwrap();
 
-                        ParserFSMState::LdaBLCA
+                        ParserFSMState::Start
+                    } else if let Some(&opcode) = instruction.get(&AddressingMode::Absolute) {
+                        let addh = (value >> 8) & 0xFF;
+                        let addl = value & 0xFF;
+
+                        let out = [opcode, addl.try_into().unwrap(), addh.try_into().unwrap()];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::Start
                     } else {
                         ParserFSMState::Error {
-                            message: String::from("Address too big: expected zero-page address")
+                            message: String::from("Instruction does not support absolute addressing")
                         }
                     }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected zero-page address after comma")
-                }
+                LexerToken::Lparen => ParserFSMState::HasB { instruction: instruction.clone() },
+                _ => ParserFSMState::Error { message: String::from("Invalid syntax") }
             }
-            ParserFSMState::LdaBLCA => match token {
-                LexerToken::Rparen => ParserFSMState::Start,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing bracket")
-                }
-            }
-            ParserFSMState::LdaH => match token {
-                LexerToken::Comma => ParserFSMState::LdaHC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after H")
-                }
-            }
-            ParserFSMState::LdaHC => match token {
-                LexerToken::Address { value } => {
-                    let addh = ((value >> 8) & 0xFF) as u8;
-                    let addl = (value & 0xFF) as u8;
-
-                    let out = [cpu::OP_LDA_ABS_H, addl, addh];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
-                LexerToken::Lparen => ParserFSMState::LdaHCB,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected address or indirect address")
-                }
-            }
-            ParserFSMState::LdaHCB => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_LDA_IND_H, value as u8];
-                        self.output.write(&out).unwrap();
-
-                        ParserFSMState::LdaHCBA
-                    } else {
-                        ParserFSMState::Error {
-                            message: String::from("Address too big: expected zero-page address")
-                        }
-                    }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected zero-page address after comma")
-                }
-            }
-            ParserFSMState::LdaHCBA => match token {
-                LexerToken::Rparen => ParserFSMState::Start,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing bracket")
-                }
-            }
-            ParserFSMState::LdaL => match token {
-                LexerToken::Comma => ParserFSMState::LdaLC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after L")
-                }
-            }
-            ParserFSMState::LdaLC => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_LDA_ZPL, value as u8];
-                        self.output.write(&out).unwrap();
-                    } else {
-                        let addh = ((value >> 8) & 0xFF) as u8;
-                        let addl = (value & 0xFF) as u8;
-
-                        let out = [cpu::OP_LDA_ABS_L, addl, addh];
-                        self.output.write(&out).unwrap();
-                    }
-
-                    ParserFSMState::Start
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected address")
-                }
-            }
-            ParserFSMState::Sta => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_STA_ZP, value as u8];
-                        self.output.write(&out).unwrap();
-                    } else {
-                        let addh = ((value >> 8) & 0xFF) as u8;
-                        let addl = (value & 0xFF) as u8;
-
-                        let out = [cpu::OP_STA_ABS, addl, addh];
-                        self.output.write(&out).unwrap();
-                    }
-
-                    ParserFSMState::Start
-                }
+            ParserFSMState::HasB { instruction } => match token {
                 LexerToken::Text { content } => match content.as_str() {
-                    "H" => ParserFSMState::StaH,
-                    "L" => ParserFSMState::StaL,
-                    _ => ParserFSMState::Error {
-                        message: format!(
-                            "Unexpected token after STA: {}",
-                            content
-                        )
-                    }
+                    "L" => ParserFSMState::HasBL { instruction: instruction.clone() },
+                    "HL" => ParserFSMState::Combined { instruction: instruction.clone() },
+                    _ => ParserFSMState::Error { message: String::from("Expected L or HL") }
                 }
-                LexerToken::Lparen => ParserFSMState::StaB,
-                _ => ParserFSMState::Error {
-                    message: String::from("Syntax error on STA")
-                }
+                _ => ParserFSMState::Error { message: String::from("Expected L or HL") }
             }
-            ParserFSMState::StaB => match token {
-                LexerToken::Text { content } => {
-                    if content == "L" {
-                        ParserFSMState::StaBL
-                    } else if content == "HL" {
-                        ParserFSMState::StaBHL
-                    } else {
-                        ParserFSMState::Error {
-                            message: String::from("Expected L after opening bracket")
-                        }
-                    }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected L after opening bracket")
-                }
-            }
-            ParserFSMState::StaBHL => match token {
-                LexerToken::Rparen => {
-                    let out = [cpu::OP_STA_CMB];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing brace")
-                }
-            }
-            ParserFSMState::StaBL => match token {
-                LexerToken::Comma => ParserFSMState::StaBLC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after L")
-                }
-            }
-            ParserFSMState::StaBLC => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_STA_IND_L, value as u8];
+            ParserFSMState::Combined { instruction } => match token {
+                LexerToken::Rparen =>
+                    if let Some(&opcode) = instruction.get(&AddressingMode::Combined) {
+                        let out = [opcode];
                         self.output.write(&out).unwrap();
 
-                        ParserFSMState::StaBLCA
+                        ParserFSMState::Start
                     } else {
                         ParserFSMState::Error {
-                            message: String::from("Address too big: expected zero-page address")
+                            message: String::from("Instruction does not support combined addressing")
                         }
                     }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected zero-page address after comma")
-                }
+                _ => ParserFSMState::Error { message: String::from("Expected closing bracket") }
             }
-            ParserFSMState::StaBLCA => match token {
+            ParserFSMState::HasBL { instruction } => match token {
+                LexerToken::Comma => ParserFSMState::IndirectL { instruction: instruction.clone() },
+                _ => ParserFSMState::Error { message: String::from("Expected comma after L") }
+            }
+            ParserFSMState::IndirectL { instruction } => match token {
+                LexerToken::Address { value } =>
+                    if let Some(&opcode) = instruction.get(&AddressingMode::IndirectL) {
+                        let out = [opcode, value.try_into().unwrap()];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::IndirectL2
+                    } else {
+                        ParserFSMState::Error {
+                            message: String::from("Instruction does not support L-indexed indirect addressing")
+                        }
+                    }
+                _ => ParserFSMState::Error { message: String::from("Expected address after comma") }
+            }
+            ParserFSMState::IndirectL2 => match token {
                 LexerToken::Rparen => ParserFSMState::Start,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing bracket")
-                }
+                _ => ParserFSMState::Error { message: String::from("Expected closing bracket") }
             }
-            ParserFSMState::StaH => match token {
-                LexerToken::Comma => ParserFSMState::StaHC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after H")
-                }
+            ParserFSMState::HasH { instruction } => match token {
+                LexerToken::Comma => ParserFSMState::HasHC { instruction: instruction.clone() },
+                _ => ParserFSMState::Error { message: String::from("Expected comma after H") }
             }
-            ParserFSMState::StaHC => match token {
-                LexerToken::Address { value } => {
-                    let addh = ((value >> 8) & 0xFF) as u8;
-                    let addl = (value & 0xFF) as u8;
+            ParserFSMState::HasHC { instruction } => match token {
+                LexerToken::Address { value } =>
+                    if let Some(&opcode) = instruction.get(&AddressingMode::AbsoluteH) {
+                        let addh = (value >> 8) & 0xFF;
+                        let addl = value & 0xFF;
 
-                    let out = [cpu::OP_STA_ABS_H, addl, addh];
-                    self.output.write(&out).unwrap();
-
-                    ParserFSMState::Start
-                }
-                LexerToken::Lparen => ParserFSMState::StaHCB,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected address or indirect address")
-                }
-            }
-            ParserFSMState::StaHCB => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_STA_IND_H, value as u8];
+                        let out = [opcode, addl.try_into().unwrap(), addh.try_into().unwrap()];
                         self.output.write(&out).unwrap();
 
-                        ParserFSMState::StaHCBA
+                        ParserFSMState::Start
+                    } else {
+                        ParserFSMState::Error { message: String::from("Invalid syntax") }
+                    }
+                LexerToken::Lparen => ParserFSMState::IndirectH { instruction: instruction.clone() },
+                _ => ParserFSMState::Error { message: String::from("Invalid syntax") }
+            }
+            ParserFSMState::IndirectH { instruction } => match token {
+                LexerToken::Address { value } =>
+                    if let Some(&opcode) = instruction.get(&AddressingMode::IndirectH) {
+                        let out = [opcode, value.try_into().unwrap()];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::IndirectH2
                     } else {
                         ParserFSMState::Error {
-                            message: String::from("Address too big: expected zero-page address")
+                            message: String::from("Instruction does not support H-indexed insirect addressing")
                         }
                     }
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected zero-page address after comma")
-                }
+                _ => ParserFSMState::Error { message: String::from("Invalid syntax") }
             }
-            ParserFSMState::StaL => match token {
-                LexerToken::Comma => ParserFSMState::StaLC,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected comma after L")
-                }
-            }
-            ParserFSMState::StaHCBA => match token {
+            ParserFSMState::IndirectH2 => match token {
                 LexerToken::Rparen => ParserFSMState::Start,
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected closing bracket")
-                }
+                _ => ParserFSMState::Error { message: String::from("Expected closing brace") }
             }
-            ParserFSMState::StaLC => match token {
-                LexerToken::Address { value } => {
-                    if value < 256 {
-                        let out = [cpu::OP_STA_ZPL, value as u8];
+            ParserFSMState::HasL { instruction } => match token {
+                LexerToken::Comma => ParserFSMState::HasLC { instruction: instruction.clone() },
+                _ => ParserFSMState::Error { message: String::from("Expected comma after L") }
+            }
+            ParserFSMState::HasLC { instruction } => match token {
+                LexerToken::Address { value } =>
+                    if value < 256 && let Some(&opcode) = instruction.get(&AddressingMode::ZeroPageL) {
+                        let out = [opcode, value.try_into().unwrap()];
                         self.output.write(&out).unwrap();
+
+                        ParserFSMState::Start
+                    } else if let Some(&opcode) = instruction.get(&AddressingMode::AbsoluteL) {
+                        let addh = (value >> 8) & 0xFF;
+                        let addl = value & 0xFF;
+
+                        let out = [opcode, addl.try_into().unwrap(), addh.try_into().unwrap()];
+                        self.output.write(&out).unwrap();
+
+                        ParserFSMState::Start
                     } else {
-                        let addh = ((value >> 8) & 0xFF) as u8;
-                        let addl = (value & 0xFF) as u8;
-
-                        let out = [cpu::OP_STA_ABS_L, addl, addh];
-                        self.output.write(&out).unwrap();
+                        ParserFSMState::Error { message: String::from("Invalid syntax") }
                     }
-
-                    ParserFSMState::Start
-                }
-                _ => ParserFSMState::Error {
-                    message: String::from("Expected address")
-                }
+                _ => ParserFSMState::Error { message: String::from("Invalid syntax") }
             }
             ParserFSMState::Comment => match token {
                 LexerToken::Text { content } => {
