@@ -71,5 +71,12 @@ fn main() {
         &mut output_buffer,
         cli_options.print_state
     );
-    p.parse();
+
+    if let Err(message) = p.parse() {
+        eprintln!("{message}");
+    } else {
+        if cli_options.print_state {
+            println!("Compilation terminated without error")
+        }
+    }
 }

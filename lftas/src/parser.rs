@@ -458,26 +458,20 @@ impl<'p> Parser<'p> {
         }
     }
 
-    pub fn parse(&mut self) {
+    pub fn parse(&mut self) -> Result<(), String> {
         loop {
             self.step();
 
             if self.state == ParserFSMState::End {
-                if self.print_state {
-                    println!("Compilation finished without error");
-                }
-
-                break;
+                return Ok(())
             }
 
             if let ParserFSMState::Error{ message } = &self.state {
-                eprintln!(
+                return Err(format!(
                     "Error on line {}: {}",
                     self.lexer.get_current_line(),
                     message
-                );
-
-                break;
+                ))
             }
         }
     }
