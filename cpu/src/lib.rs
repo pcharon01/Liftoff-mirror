@@ -36,21 +36,90 @@ pub const OP_TAH: u8 = 0x24;
 pub const OP_CLC: u8 = 0x25;
 pub const OP_CLV: u8 = 0x26;
 
+#[derive(Debug, PartialEq)]
+enum CPUState {
+    BootH,
+    BootL,
+    Fetch,
+    Implied,
+    Immediate,
+    ZeroPage,
+    ZeroPage2,
+    ZeroPageL,
+    ZeroPageL2,
+    ZeroPageL3,
+    Absolute,
+    Absolute2,
+    Absolute3,
+    AbsoluteL,
+    AbsoluteL2,
+    AbsoluteL3,
+    AbsoluteL4,
+    AbsoluteH,
+    AbsoluteH2,
+    AbsoluteH3,
+    AbsoluteH4,
+    AbsoluteH5,
+    IndirectL,
+    IndirectL2,
+    IndirectL3,
+    IndirectL4,
+    IndirectL5,
+    IndirectH,
+    IndirectH2,
+    IndirectH3,
+    IndirectH4,
+    IndirectH5,
+    Combined,
+    End
+}
+
 pub struct CPU<'c> {
-    peripheral: &'c mut dyn Peripheral,
-    en: bool,
+    /// CPU address space
+    memory: &'c mut dyn Peripheral,
+
+    /// CPU internal FSM state
+    state: CPUState,
+
+    /// Instruction register
     ir: u8,
-    pc: u16,
+
+    /// Program counter, high byte
+    pch: u8,
+
+    /// Program counter, low byte
+    pcl: u8,
+
+    /// Internal address register, high byte
+    addrh: u8,
+
+    /// Internal address register, low byte
+    addrl: u8,
+
+    /// Internal data latch
+    dl: u8,
+
+    /// Status register
     sr: u8,
+
+    /// Stack pointer
     sp: u8,
+
+    /// Accumulator
     a: u8,
+
+    /// High index
     h: u8,
+
+    /// Low index
     l: u8
 }
 
 impl fmt::Display for CPU<'_> {
     fn fmt(&self, fmt: &mut fmt::Formatter) -> fmt::Result {
-        write!(fmt, "PC: {:02X} ({})\t ", self.pc, self.pc)?;
+        let pc = (self.pch as u16) << 8 | self.pcl as u16;
+
+        write!(fmt, "PC: {:02X} ({})\t ", pc, pc)?;
         write!(fmt, "IR: {:02X} ({})\t ", self.ir, self.ir)?;
 
         if self.sr & 0x80 != 0 {
@@ -81,17 +150,22 @@ impl fmt::Display for CPU<'_> {
         write!(fmt, "SP: {:02X} ({})\t ", self.sp, self.sp)?;
         write!(fmt, "A: {:02X} ({})\t ", self.a, self.a)?;
         write!(fmt, "H: {:02X} ({})\t ", self.h, self.h)?;
-        write!(fmt, "L: {:02X} ({})\t ", self.l, self.l)
+        write!(fmt, "L: {:02X} ({})\t ", self.l, self.l)?;
+        write!(fmt, "State: {:?}", self.state)
     }
 }
 
 impl<'c> CPU<'c> {
     pub fn new(peripheral: &'c mut dyn Peripheral) -> Self {
         Self {
-            peripheral: peripheral,
-            en: true,
+            memory: peripheral,
+            state: CPUState::BootH,
             ir: 0,
-            pc: 0,
+            pch: 0,
+            pcl: 0,
+            addrh: 0,
+            addrl: 0,
+            dl: 0,
             sr: 0,
             sp: 0,
             a: 0,
@@ -152,15 +226,6 @@ impl<'c> CPU<'c> {
         }
     }
 
-    fn fetch(&mut self) {
-        match self.peripheral.send(self.pc, 0, false) {
-            Ok(value) => self.ir = value,
-            Err(message) => eprintln!("Fetch error: {message}")
-        }
-
-        self.pc += 1;
-    }
-
     fn alu_adc(&mut self, op_a: u8, op_b: u8) -> u8 {
         let (mut result, cr) = op_a.overflowing_add(op_b);
 
@@ -180,369 +245,403 @@ impl<'c> CPU<'c> {
         result
     }
 
-    fn execute_adc_imm(&mut self) {
-        self.fetch();
-        self.a = self.alu_adc(self.a, self.ir);
-    }
+    fn pc_inc(&mut self) {
+        let (pcl, carry) = self.pcl.overflowing_add(1);
+        self.pcl = pcl;
 
-    fn execute_adc_abs(&mut self) {
-        let mut addr: u16 = 0;
-
-        self.fetch();
-        addr |= (self.ir as u16) << 8;
-
-        self.fetch();
-        addr |= self.ir as u16;
-
-        match self.peripheral.send(addr, 0, false) {
-            Ok(value) => self.a = self.alu_adc(self.a, value),
-            Err(message) => eprintln!("[ADC ABS] Error: {message}")
+        if carry {
+            self.pch = self.pch.overflowing_add(1).0;
         }
     }
 
-    fn execute_adc_zp(&mut self) {
-        self.fetch();
+    fn step(&mut self) {
+        self.state = match self.state {
+            CPUState::BootH => {
+                self.pch = self.memory.send(0xFFFE, 0, false).unwrap();
+                CPUState::BootL
+            }
+            CPUState::BootL => {
+                self.pcl = self.memory.send(0xFFFF, 0, false).unwrap();
+                CPUState::Fetch
+            }
+            CPUState::Fetch => {
+                self.ir = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false).unwrap();
+                self.pc_inc();
 
-        match self.peripheral.send(self.ir as u16, 0, false) {
-            Ok(value) => self.a = self.alu_adc(self.a, value),
-            Err(message) => eprintln!("[ADC ZP] Error: {message}")
-        }
-    }
+                match self.ir {
+                    OP_THA
+                    | OP_TLA
+                    | OP_TAL
+                    | OP_TAH
+                    | OP_CLC
+                    | OP_CLV => CPUState::Implied,
+                    OP_ADC_IMM | OP_LDA_IMM => CPUState::Immediate,
+                    OP_LDA_ZP | OP_STA_ZP => CPUState::ZeroPage,
+                    OP_LDA_ZPL | OP_STA_ZPL => CPUState::ZeroPageL,
+                    OP_LDA_ABS | OP_STA_ABS => CPUState::Absolute,
+                    OP_LDA_ABS_L | OP_STA_ABS_L => CPUState::AbsoluteL,
+                    OP_LDA_ABS_H | OP_STA_ABS_H => CPUState::AbsoluteH,
+                    OP_LDA_IND_L | OP_STA_IND_L => CPUState::IndirectL,
+                    OP_LDA_IND_H | OP_STA_IND_H => CPUState::IndirectH,
+                    OP_LDA_CMB | OP_STA_CMB => CPUState::Combined,
+                    _ => CPUState::End
+                }
+            }
+            CPUState::Implied => {
+                match self.ir {
+                    OP_CLC => {
+                        self.set_carry(false);
+                        CPUState::Fetch
+                    }
+                    OP_CLV => {
+                        self.set_overflow(false);
+                        CPUState::Fetch
+                    }
+                    OP_TAH => {
+                        self.h = self.a;
+                        CPUState::Fetch
+                    }
+                    OP_TAL => {
+                        self.l = self.a;
+                        CPUState::Fetch
+                    }
+                    OP_THA => {
+                        self.a = self.h;
+                        CPUState::Fetch
+                    }
+                    OP_TLA => {
+                        self.a = self.l;
+                        CPUState::Fetch
+                    }
+                    _ => {
+                        CPUState::End
+                    }
+                }
+            }
+            CPUState::Immediate => {
+                let data = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_zp(&mut self) {
-        self.fetch();
+                match self.ir {
+                    OP_ADC_IMM => {
+                        self.a = self.alu_adc(self.a, data);
+                    }
+                    OP_LDA_IMM => {
+                        self.a = data;
+                    }
+                    _ => {}
+                }
 
-        if let Err(message) = self.peripheral.send(self.ir as u16, self.a, true) {
-            eprintln!("Failed to store A register at {}: {}", self.ir, message);
-        }
-    }
+                CPUState::Fetch
+            }
+            CPUState::ZeroPage => {
+                self.addrh = 0;
+                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_zpl(&mut self) {
-        self.fetch();
+                CPUState::ZeroPage2
+            }
+            CPUState::ZeroPage2 => {
+                match self.ir {
+                    OP_LDA_ZP => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+                    }
+                    OP_STA_ZP => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
 
-        if let Err(message) = self.peripheral.send(
-            (self.ir.overflowing_add(self.l).0 & 0xFF) as u16,
-            self.a,
-            true
-        ) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                self.ir.overflowing_add(self.l).0 & 0xFF,
-                message
-            );
-        }
-    }
+                CPUState::Fetch
+            }
+            CPUState::ZeroPageL => {
+                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_abs(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
+                CPUState::ZeroPageL2
+            }
+            CPUState::ZeroPageL2 => {
+                self.addrl = self.addrl.overflowing_add(self.l).0;
 
-        self.fetch();
-        let addh = self.ir as u16;
+                CPUState::ZeroPageL3
+            }
+            CPUState::ZeroPageL3 => {
+                match self.ir {
+                    OP_LDA_ZPL => {
+                        self.a = self.memory.send(self.addrl as u16, 0, false).unwrap();
+                    }
+                    OP_STA_ZPL => {
+                        self.memory.send(self.addrl as u16, self.a, true).unwrap();
+                    }
+                    _ => {}
+                }
 
-        if let Err(message) = self.peripheral.send(addh << 8 | addl, self.a, true) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                addh << 8 | addl,
-                message
-            );
-        }
-    }
+                CPUState::Fetch
+            }
+            CPUState::Absolute => {
+                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_abs_l(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
+                CPUState::Absolute2
+            }
+            CPUState::Absolute2 => {
+                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-        self.fetch();
-        let addh = self.ir as u16;
+                CPUState::Absolute3
+            }
+            CPUState::Absolute3 => {
+                match self.ir {
+                    OP_LDA_ABS => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+                    }
+                    OP_STA_ABS => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
 
-        let addr = (addh << 8 | addl).overflowing_add(self.l as u16).0;
+                CPUState::Fetch
+            }
+            CPUState::AbsoluteL => {
+                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-        if let Err(message) = self.peripheral.send(addr, self.a, true) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                addr,
-                message
-            );
-        }
-    }
+                CPUState::AbsoluteL2
+            }
+            CPUState::AbsoluteL2 => {
+                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_abs_h(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
+                let (result, carry) = self.addrl.overflowing_add(1);
+                self.addrl = result;
 
-        self.fetch();
-        let addh = self.ir as u16;
+                if carry {
+                    CPUState::AbsoluteL3
+                } else {
+                    CPUState::AbsoluteL4
+                }
+            }
+            CPUState::AbsoluteL3 => {
+                self.addrh = self.addrh.overflowing_add(1).0;
 
-        let addr = (addh << 8 | addl).overflowing_add(self.h as u16).0;
+                CPUState::AbsoluteL4
+            }
+            CPUState::AbsoluteL4 => {
+                match self.ir {
+                    OP_LDA_ABS_L => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+                    }
+                    OP_STA_ABS_L => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
 
-        if let Err(message) = self.peripheral.send(addr, self.a, true) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                addr,
-                message
-            );
-        }
-    }
+                CPUState::Fetch
+            }
+            CPUState::AbsoluteH => {
+                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_sta_ind_l(&mut self) {
-        self.fetch();
-        let addr = self.ir as u16 + self.l as u16;
+                CPUState::AbsoluteH2
+            }
+            CPUState::AbsoluteH2 => {
+                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
-        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
+                CPUState::AbsoluteH3
+            }
+            CPUState::AbsoluteH3 => {
+                let (result, carry) = self.addrl.overflowing_add(self.h);
+                self.addrl = result;
 
-        if let Err(message) = self.peripheral.send(addh << 8 | addl, self.a, true) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                addh << 8 | addl,
-                message
-            )
-        }
-    }
+                if carry {
+                    CPUState::AbsoluteH4
+                } else {
+                    CPUState::AbsoluteH5
+                }
+            }
+            CPUState::AbsoluteH4 => {
+                self.addrh = self.addrh.overflowing_add(1).0;
 
-    fn execute_sta_ind_h(&mut self) {
-        self.fetch();
-        let addr = self.ir as u16;
+                CPUState::AbsoluteH5
+            }
+            CPUState::AbsoluteH5 => {
+                match self.ir {
+                    OP_LDA_ABS_H => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+                    }
+                    OP_STA_ABS_H => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
 
-        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
-        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
+                CPUState::Fetch
+            }
+            CPUState::IndirectL => {
+                self.dl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-        let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
+                CPUState::IndirectL2
+            }
+            CPUState::IndirectL2 => {
+                self.dl = self.dl.overflowing_add(self.l).0;
 
-        if let Err(message) = self.peripheral.send(addr, self.a, true) {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                addh << 8 | addl,
-                message
-            )
-        }
-    }
+                CPUState::IndirectL3
+            }
+            CPUState::IndirectL3 => {
+                self.addrl = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.dl = self.dl.overflowing_add(1).0;
 
-    fn execute_sta_cmb(&mut self) {
-        if let Err(message) = self.peripheral.send(
-            (self.h as u16) << 8 | self.l as u16,
-            self.a,
-            true)
-        {
-            eprintln!(
-                "Failed to store A register at {}: {}",
-                (self.h as u16) << 8 | self.l as u16,
-                message
-            )
-        }
-    }
+                CPUState::IndirectL4
+            }
+            CPUState::IndirectL4 => {
+                self.addrh = self.memory.send(self.dl as u16, 0, false).unwrap();
 
-    fn execute_lda_imm(&mut self) {
-        self.fetch();
-        self.a = self.ir;
-    }
+                CPUState::IndirectL5
+            }
+            CPUState::IndirectL5 => {
+                match self.ir {
+                    OP_LDA_IND_L => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+                    }
+                    OP_STA_IND_L => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
+                CPUState::Fetch
+            }
+            CPUState::IndirectH => {
+                self.dl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                    .unwrap();
+                self.pc_inc();
 
-    fn execute_lda_zp(&mut self) {
-        self.fetch();
+                CPUState::IndirectH2
+            }
+            CPUState::IndirectH2 => {
+                self.addrl = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.dl = self.dl.overflowing_add(1).0;
 
-        match self.peripheral.send(self.ir as u16, 0, false) {
-            Ok(value) => self.a = value,
-            Err(message) => eprintln!(
-                "[LDA ZP] Failed to retrieve memory at {}: {}",
-                self.ir, message
-            )
-        }
-    }
+                CPUState::IndirectH3
+            }
+            CPUState::IndirectH3 => {
+                self.addrh = self.memory.send(self.dl as u16, 0, false).unwrap();
 
-    fn execute_lda_zpl(&mut self) {
-        self.fetch();
+                let (result, carry) = self.addrl.overflowing_add(self.h);
+                self.addrl = result;
 
-        match self
-            .peripheral
-            .send((self.ir.overflowing_add(self.l).0 & 0xFF) as u16, 0, false)
-        {
-            Ok(value) => self.a = value,
-            Err(message) => eprintln!(
-                "[LDA ZPL] Failed to retrieve memory at {}: {}",
-                self.ir + self.l,
-                message
-            )
-        }
-    }
+                if carry {
+                    CPUState::IndirectH4
+                } else {
+                    CPUState::IndirectH5
+                }
+            }
+            CPUState::IndirectH4 => {
+                self.addrh = self.addrh.overflowing_add(1).0;
 
-    fn execute_lda_abs(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
+                CPUState::IndirectH5
+            }
+            CPUState::IndirectH5 => {
+                match self.ir {
+                    OP_LDA_IND_H => {
+                        self.a = self.memory.send(
+                            (self.addrh as u16) | self.addrl as u16,
+                            0,
+                            false)
+                        .unwrap();
+                    }
+                    OP_STA_IND_H => {
+                        self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            self.a,
+                            true
+                        ).unwrap();
+                    }
+                    _ => {}
+                }
+                CPUState::Fetch
+            }
+            CPUState::Combined => {
+                match self.ir {
+                    OP_LDA_CMB => {
+                        self.a = self.memory.send((self.h as u16) << 8 | self.l as u16, 0, false)
+                            .unwrap();
+                    }
+                    OP_STA_CMB => {
+                        self.memory.send((self.h as u16) << 8 | self.l as u16, self.a, true)
+                            .unwrap();
+                    }
+                    _ => {}
+                }
 
-        self.fetch();
-        let addh = self.ir as u16;
-
-        match self.peripheral.send(addh << 8 | addl, self.a, false) {
-            Ok(value) => self.a = value,
-            Err(message) => println!(
-                "[LDA ZPL] Failed to retrieve memory at {}: {}",
-                addh << 8 | addl,
-                message
-            )
-        }
-    }
-
-    fn execute_lda_abs_l(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
-
-        self.fetch();
-        let addh = self.ir as u16;
-
-        let addr = (addl | addh << 8).overflowing_add(self.l as u16).0;
-
-        match self.peripheral.send(addr, self.a, false) {
-            Ok(value) => self.a = value,
-            Err(message) => println!(
-                "[LDA ABS L] Failed to retrieve memory at {}: {}",
-                addr,
-                message
-            )
-        }
-    }
-
-    fn execute_lda_abs_h(&mut self) {
-        self.fetch();
-        let addl = self.ir as u16;
-
-        self.fetch();
-        let addh = self.ir as u16;
-
-        let addr = (addl | addh << 8).overflowing_add(self.h as u16).0;
-
-        match self.peripheral.send(addr, self.a, false) {
-            Ok(value) => self.a = value,
-            Err(message) => println!(
-                "[LDA ABS L] Failed to retrieve memory at {}: {}",
-                addr,
-                message
-            )
-        }
-    }
-
-    fn execute_lda_ind_l(&mut self) {
-        self.fetch();
-        let addr = self.ir as u16 + self.l as u16;
-
-        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
-        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
-
-        match self
-            .peripheral
-            .send(addh << 8 | addl, 0, false)
-        {
-            Ok(value) => self.a = value,
-            Err(message) => eprintln!(
-                "Failed to store retrieve memory at {}: {}",
-                addh << 8 | addl,
-                message
-            )
-        }
-    }
-
-    fn execute_lda_ind_h(&mut self) {
-        self.fetch();
-        let addr = self.ir as u16;
-
-        let addl = self.peripheral.send(addr, 0, false).unwrap() as u16;
-        let addh = self.peripheral.send(addr + 1, 0, false).unwrap() as u16;
-
-        let addr = (addh << 8) + addl + self.h as u16 + self.get_carry() as u16;
-
-        match self.peripheral.send(addr, self.a, false) {
-            Ok(value) => self.a = value,
-            Err(message) => eprintln!(
-                "Failed to store A register at {}: {}",
-                addr,
-                message
-            )
-        }
-    }
-
-    fn execute_lda_cmb(&mut self) {
-        match self.peripheral.send(
-            (self.h as u16) << 8 | self.l as u16,
-            self.a,
-            false)
-        {
-            Ok(value) => self.a = value,
-            Err(message) => eprintln!(
-                "Failed to store A register at {}: {}",
-                (self.h as u16) << 8 | self.l as u16,
-                message
-            )
-        }
-    }
-
-    fn execute_tah(&mut self) {
-        self.h = self.a;
-    }
-
-    fn execute_tal(&mut self) {
-        self.l = self.a;
-    }
-
-    fn execute_tha(&mut self) {
-        self.a = self.h;
-    }
-
-    fn execute_tla(&mut self) {
-        self.a = self.l;
-    }
-
-    fn execute_clc(&mut self) {
-        self.set_carry(false);
-    }
-
-    fn execute_clv(&mut self) {
-        self.set_overflow(false);
-    }
-
-    fn execute(&mut self) {
-        match self.ir {
-            OP_ADC_IMM => self.execute_adc_imm(),
-            OP_ADC_ABS => self.execute_adc_abs(),
-            OP_ADC_ZP => self.execute_adc_zp(),
-            OP_STA_ZP => self.execute_sta_zp(),
-            OP_STA_ZPL => self.execute_sta_zpl(),
-            OP_STA_ABS => self.execute_sta_abs(),
-            OP_STA_ABS_L => self.execute_sta_abs_l(),
-            OP_STA_ABS_H => self.execute_sta_abs_h(),
-            OP_STA_IND_L => self.execute_sta_ind_l(),
-            OP_STA_IND_H => self.execute_sta_ind_h(),
-            OP_STA_CMB => self.execute_sta_cmb(),
-            OP_LDA_IMM => self.execute_lda_imm(),
-            OP_LDA_ZP => self.execute_lda_zp(),
-            OP_LDA_ZPL => self.execute_lda_zpl(),
-            OP_LDA_ABS => self.execute_lda_abs(),
-            OP_LDA_ABS_L => self.execute_lda_abs_l(),
-            OP_LDA_ABS_H => self.execute_lda_abs_h(),
-            OP_LDA_IND_L => self.execute_lda_ind_l(),
-            OP_LDA_IND_H => self.execute_lda_ind_h(),
-            OP_LDA_CMB => self.execute_lda_cmb(),
-            OP_TAH => self.execute_tah(),
-            OP_TAL => self.execute_tal(),
-            OP_THA => self.execute_tha(),
-            OP_TLA => self.execute_tla(),
-            OP_CLC => self.execute_clc(),
-            OP_CLV => self.execute_clv(),
-            _ => self.en = false
+                CPUState::Fetch
+            }
+            _ => CPUState::End
         }
     }
 
     pub fn run(&mut self, period: Duration, print_state: bool) {
-        self.pc = (self.peripheral.send(0xFFFE, 0, false).unwrap() as u16) << 8
-            | (self.peripheral.send(0xFFFF, 0, false).unwrap() as u16);
 
-        while self.en {
-            self.fetch();
+        while self.state != CPUState::End {
+            self.step();
 
             if print_state {
-                println!("{self}");
+                println!("{}", self);
             }
 
-            self.execute();
             thread::sleep(period);
         }
     }
