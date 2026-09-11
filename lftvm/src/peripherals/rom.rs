@@ -1,16 +1,19 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
 use cpu::peripheral::Peripheral;
 
 pub struct ReadOnlyMemory {
-    contents: Vec<u8>
+    contents: Vec<u8>,
 }
 
 impl Peripheral for ReadOnlyMemory {
     fn new(size: u16) -> Self {
         Self {
-            contents: vec![0; size as usize]
+            contents: vec![0; size as usize],
         }
     }
 
@@ -23,7 +26,7 @@ impl Peripheral for ReadOnlyMemory {
     }
 
     fn size(&self) -> u16 {
-        self.contents.len() as u16
+        u16::try_from(self.contents.len()).unwrap()
     }
 }
 

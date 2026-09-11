@@ -1,3 +1,6 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use std::fmt;
 use std::thread;
 use std::time::Duration;
@@ -71,7 +74,7 @@ enum CPUState {
     IndirectH4,
     IndirectH5,
     Combined,
-    End
+    End,
 }
 
 pub struct CPU<'c> {
@@ -112,14 +115,14 @@ pub struct CPU<'c> {
     h: u8,
 
     /// Low index
-    l: u8
+    l: u8,
 }
 
 impl fmt::Display for CPU<'_> {
     fn fmt(&self, fmt: &mut fmt::Formatter) -> fmt::Result {
-        let pc = (self.pch as u16) << 8 | self.pcl as u16;
+        let pc = u16::from(self.pch) << 8 | u16::from(self.pcl);
 
-        write!(fmt, "PC: {:02X} ({})\t ", pc, pc)?;
+        write!(fmt, "PC: {pc:02X} ({pc})\t ")?;
         write!(fmt, "IR: {:02X} ({})\t ", self.ir, self.ir)?;
 
         if self.sr & 0x80 != 0 {
@@ -170,13 +173,13 @@ impl<'c> CPU<'c> {
             sp: 0,
             a: 0,
             h: 0,
-            l: 0
+            l: 0,
         }
     }
 
     #[allow(dead_code)]
     fn get_neg(&self) -> bool {
-        return (self.sr & 0x80) != 0;
+        (self.sr & 0x80) != 0
     }
 
     #[allow(dead_code)]
@@ -190,7 +193,7 @@ impl<'c> CPU<'c> {
 
     #[allow(dead_code)]
     fn get_zero(&self) -> bool {
-        return (self.sr & 0x40) != 0;
+        (self.sr & 0x40) != 0
     }
 
     fn set_zero(&mut self, z: bool) {
@@ -202,7 +205,7 @@ impl<'c> CPU<'c> {
     }
 
     fn get_carry(&self) -> bool {
-        return (self.sr & 0x20) != 0;
+        (self.sr & 0x20) != 0
     }
 
     fn set_carry(&mut self, cr: bool) {
@@ -215,7 +218,7 @@ impl<'c> CPU<'c> {
 
     #[allow(dead_code)]
     fn get_overflow(&self) -> bool {
-        return (self.sr & 0x10) != 0;
+        (self.sr & 0x10) != 0
     }
 
     fn set_overflow(&mut self, of: bool) {
@@ -265,65 +268,57 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::Fetch => {
-                self.ir = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false).unwrap();
+                self.ir = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
+                    .unwrap();
                 self.pc_inc();
 
                 match self.ir {
-                    OP_THA
-                    | OP_TLA
-                    | OP_TAL
-                    | OP_TAH
-                    | OP_CLC
-                    | OP_CLV => CPUState::Implied,
+                    OP_THA | OP_TLA | OP_TAL | OP_TAH | OP_CLC | OP_CLV => CPUState::Implied,
                     OP_ADC_IMM | OP_LDA_IMM => CPUState::Immediate,
-                    OP_ADC_ZP
-                    | OP_LDA_ZP
-                    | OP_STA_ZP => CPUState::ZeroPage,
+                    OP_ADC_ZP | OP_LDA_ZP | OP_STA_ZP => CPUState::ZeroPage,
                     OP_LDA_ZPL | OP_STA_ZPL => CPUState::ZeroPageL,
-                    OP_ADC_ABS
-                    | OP_LDA_ABS
-                    | OP_STA_ABS => CPUState::Absolute,
+                    OP_ADC_ABS | OP_LDA_ABS | OP_STA_ABS => CPUState::Absolute,
                     OP_LDA_ABS_L | OP_STA_ABS_L => CPUState::AbsoluteL,
                     OP_LDA_ABS_H | OP_STA_ABS_H => CPUState::AbsoluteH,
                     OP_LDA_IND_L | OP_STA_IND_L => CPUState::IndirectL,
                     OP_LDA_IND_H | OP_STA_IND_H => CPUState::IndirectH,
                     OP_LDA_CMB | OP_STA_CMB => CPUState::Combined,
-                    _ => CPUState::End
+                    _ => CPUState::End,
                 }
             }
-            CPUState::Implied => {
-                match self.ir {
-                    OP_CLC => {
-                        self.set_carry(false);
-                        CPUState::Fetch
-                    }
-                    OP_CLV => {
-                        self.set_overflow(false);
-                        CPUState::Fetch
-                    }
-                    OP_TAH => {
-                        self.h = self.a;
-                        CPUState::Fetch
-                    }
-                    OP_TAL => {
-                        self.l = self.a;
-                        CPUState::Fetch
-                    }
-                    OP_THA => {
-                        self.a = self.h;
-                        CPUState::Fetch
-                    }
-                    OP_TLA => {
-                        self.a = self.l;
-                        CPUState::Fetch
-                    }
-                    _ => {
-                        CPUState::End
-                    }
+            CPUState::Implied => match self.ir {
+                OP_CLC => {
+                    self.set_carry(false);
+                    CPUState::Fetch
                 }
-            }
+                OP_CLV => {
+                    self.set_overflow(false);
+                    CPUState::Fetch
+                }
+                OP_TAH => {
+                    self.h = self.a;
+                    CPUState::Fetch
+                }
+                OP_TAL => {
+                    self.l = self.a;
+                    CPUState::Fetch
+                }
+                OP_THA => {
+                    self.a = self.h;
+                    CPUState::Fetch
+                }
+                OP_TLA => {
+                    self.a = self.l;
+                    CPUState::Fetch
+                }
+                _ => CPUState::End,
+            },
             CPUState::Immediate => {
-                let data = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                let data = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -341,7 +336,9 @@ impl<'c> CPU<'c> {
             }
             CPUState::ZeroPage => {
                 self.addrh = 0;
-                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -350,25 +347,25 @@ impl<'c> CPU<'c> {
             CPUState::ZeroPage2 => {
                 match self.ir {
                     OP_LDA_ZP => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_ZP => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     OP_ADC_ZP => {
-                        self.dl = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
 
                         self.a = self.alu_adc(self.a, self.dl);
                     }
@@ -378,7 +375,9 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::ZeroPageL => {
-                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -392,10 +391,12 @@ impl<'c> CPU<'c> {
             CPUState::ZeroPageL3 => {
                 match self.ir {
                     OP_LDA_ZPL => {
-                        self.a = self.memory.send(self.addrl as u16, 0, false).unwrap();
+                        self.a = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
                     }
                     OP_STA_ZPL => {
-                        self.memory.send(self.addrl as u16, self.a, true).unwrap();
+                        self.memory
+                            .send(u16::from(self.addrl), self.a, true)
+                            .unwrap();
                     }
                     _ => {}
                 }
@@ -403,14 +404,18 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::Absolute => {
-                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
                 CPUState::Absolute2
             }
             CPUState::Absolute2 => {
-                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrh = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -419,25 +424,25 @@ impl<'c> CPU<'c> {
             CPUState::Absolute3 => {
                 match self.ir {
                     OP_LDA_ABS => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_ABS => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     OP_ADC_ABS => {
-                        self.dl = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
 
                         self.a = self.alu_adc(self.a, self.dl);
                     }
@@ -447,14 +452,18 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::AbsoluteL => {
-                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
                 CPUState::AbsoluteL2
             }
             CPUState::AbsoluteL2 => {
-                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrh = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -475,18 +484,19 @@ impl<'c> CPU<'c> {
             CPUState::AbsoluteL4 => {
                 match self.ir {
                     OP_LDA_ABS_L => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_ABS_L => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     _ => {}
                 }
@@ -494,14 +504,18 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::AbsoluteH => {
-                self.addrl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
                 CPUState::AbsoluteH2
             }
             CPUState::AbsoluteH2 => {
-                self.addrh = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.addrh = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -525,18 +539,19 @@ impl<'c> CPU<'c> {
             CPUState::AbsoluteH5 => {
                 match self.ir {
                     OP_LDA_ABS_H => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_ABS_H => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     _ => {}
                 }
@@ -544,7 +559,9 @@ impl<'c> CPU<'c> {
                 CPUState::Fetch
             }
             CPUState::IndirectL => {
-                self.dl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.dl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
@@ -556,51 +573,54 @@ impl<'c> CPU<'c> {
                 CPUState::IndirectL3
             }
             CPUState::IndirectL3 => {
-                self.addrl = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.addrl = self.memory.send(u16::from(self.dl), 0, false).unwrap();
                 self.dl = self.dl.overflowing_add(1).0;
 
                 CPUState::IndirectL4
             }
             CPUState::IndirectL4 => {
-                self.addrh = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.addrh = self.memory.send(u16::from(self.dl), 0, false).unwrap();
 
                 CPUState::IndirectL5
             }
             CPUState::IndirectL5 => {
                 match self.ir {
                     OP_LDA_IND_L => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            0,
-                            false
-                        ).unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_IND_L => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     _ => {}
                 }
                 CPUState::Fetch
             }
             CPUState::IndirectH => {
-                self.dl = self.memory.send((self.pch as u16) << 8 | self.pcl as u16, 0, false)
+                self.dl = self
+                    .memory
+                    .send(u16::from(self.pch) << 8 | u16::from(self.pcl), 0, false)
                     .unwrap();
                 self.pc_inc();
 
                 CPUState::IndirectH2
             }
             CPUState::IndirectH2 => {
-                self.addrl = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.addrl = self.memory.send(u16::from(self.dl), 0, false).unwrap();
                 self.dl = self.dl.overflowing_add(1).0;
 
                 CPUState::IndirectH3
             }
             CPUState::IndirectH3 => {
-                self.addrh = self.memory.send(self.dl as u16, 0, false).unwrap();
+                self.addrh = self.memory.send(u16::from(self.dl), 0, false).unwrap();
 
                 let (result, carry) = self.addrl.overflowing_add(self.h);
                 self.addrl = result;
@@ -619,18 +639,19 @@ impl<'c> CPU<'c> {
             CPUState::IndirectH5 => {
                 match self.ir {
                     OP_LDA_IND_H => {
-                        self.a = self.memory.send(
-                            (self.addrh as u16) | self.addrl as u16,
-                            0,
-                            false)
-                        .unwrap();
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.addrh) | u16::from(self.addrl), 0, false)
+                            .unwrap();
                     }
                     OP_STA_IND_H => {
-                        self.memory.send(
-                            (self.addrh as u16) << 8 | self.addrl as u16,
-                            self.a,
-                            true
-                        ).unwrap();
+                        self.memory
+                            .send(
+                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
+                                self.a,
+                                true,
+                            )
+                            .unwrap();
                     }
                     _ => {}
                 }
@@ -639,11 +660,14 @@ impl<'c> CPU<'c> {
             CPUState::Combined => {
                 match self.ir {
                     OP_LDA_CMB => {
-                        self.a = self.memory.send((self.h as u16) << 8 | self.l as u16, 0, false)
+                        self.a = self
+                            .memory
+                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
                             .unwrap();
                     }
                     OP_STA_CMB => {
-                        self.memory.send((self.h as u16) << 8 | self.l as u16, self.a, true)
+                        self.memory
+                            .send(u16::from(self.h) << 8 | u16::from(self.l), self.a, true)
                             .unwrap();
                     }
                     _ => {}
@@ -651,17 +675,16 @@ impl<'c> CPU<'c> {
 
                 CPUState::Fetch
             }
-            _ => CPUState::End
+            _ => CPUState::End,
         }
     }
 
     pub fn run(&mut self, period: Duration, print_state: bool) {
-
         while self.state != CPUState::End {
             self.step();
 
             if print_state {
-                println!("{}", self);
+                println!("{self}");
             }
 
             thread::sleep(period);

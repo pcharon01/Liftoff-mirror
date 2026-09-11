@@ -1,3 +1,6 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use std::iter::Peekable;
 use std::str::Chars;
 
@@ -11,7 +14,7 @@ pub enum LexerToken {
     Colon,
     Lparen,
     Rparen,
-    Error
+    Error,
 }
 
 #[derive(Debug, PartialEq)]
@@ -28,68 +31,65 @@ enum LexerFSMState {
     NumDecValue,
     NumHexValue,
     Text,
-    End
+    End,
 }
 
 pub struct Lexer<'l> {
     token: LexerToken,
     state: LexerFSMState,
     buffer: Peekable<Chars<'l>>,
-    current_line: usize
+    current_line: usize,
 }
 
 impl<'l> Lexer<'l> {
-    pub fn new(buffer: &'l String) -> Self {
+    pub fn new(buffer: &'l str) -> Self {
         Self {
             token: LexerToken::None,
             state: LexerFSMState::Start,
             buffer: buffer.chars().peekable(),
-            current_line: 1
+            current_line: 1,
         }
     }
 
     fn text_add_char(&mut self, symbol: char) {
-        self.token = match &self.token {
-            LexerToken::Text { content } => {
-                let mut s = content.clone();
-                s.push(symbol);
-                LexerToken::Text { content: s }
+        self.token = if let LexerToken::Text { content } = &self.token {
+            let mut s = content.clone();
+            s.push(symbol);
+            LexerToken::Text { content: s }
+        } else {
+            LexerToken::Text {
+                content: String::from(symbol),
             }
-            _ => {
-                let mut s = String::new();
-                s.push(symbol);
-                LexerToken::Text { content: s }
-            }
-        }
+        };
     }
 
-    fn address_add_digit(&mut self, symbol: char, radix: u16) {
+    fn address_add_digit(&mut self, symbol: char, radix: u32) {
         self.token = match self.token {
             LexerToken::Address { value } => {
-                let digit = symbol.to_digit(radix as u32).unwrap();
+                let digit = symbol.to_digit(radix).unwrap();
 
                 LexerToken::Address {
-                    value: value * radix + digit as u16
+                    value: value * u16::try_from(radix).unwrap() + u16::try_from(digit).unwrap(),
                 }
             }
             _ => LexerToken::Address {
-                value: symbol.to_digit(radix as u32).unwrap() as u16
-            }
+                value: u16::try_from(symbol.to_digit(radix).unwrap()).unwrap(),
+            },
         }
     }
 
-    fn num_add_digit(&mut self, symbol: char, radix: u8) {
+    fn num_add_digit(&mut self, symbol: char, radix: u32) {
         self.token = match self.token {
             LexerToken::Num { value } => {
-                let digit = symbol.to_digit(radix as u32).unwrap();
+                let digit = symbol.to_digit(radix).unwrap();
 
                 LexerToken::Num {
-                    value: value * radix + digit as u8
+                    value: value * u8::try_from(radix).unwrap() + u8::try_from(digit).unwrap(),
                 }
             }
             _ => LexerToken::Num {
-                value: symbol.to_digit(radix as u32).unwrap() as u8
-            }
+                value: u8::try_from(symbol.to_digit(radix).unwrap()).unwrap(),
+            },
         }
     }
 
@@ -148,7 +148,7 @@ impl<'l> Lexer<'l> {
                             LexerFSMState::AddressHexValue
                         } else if symbol.is_ascii_digit() {
                             self.token = LexerToken::Address {
-                                value: symbol.to_digit(10).unwrap() as u16
+                                value: u16::try_from(symbol.to_digit(10).unwrap()).unwrap(),
                             };
                             LexerFSMState::AddressDecValue
                         } else {
@@ -232,7 +232,7 @@ impl<'l> Lexer<'l> {
                             LexerFSMState::NumHexValue
                         } else if symbol.is_ascii_digit() {
                             self.token = LexerToken::Num {
-                                value: symbol.to_digit(10).unwrap() as u8
+                                value: u8::try_from(symbol.to_digit(10).unwrap()).unwrap(),
                             };
                             LexerFSMState::NumDecValue
                         } else {
@@ -309,9 +309,12 @@ impl<'l> Lexer<'l> {
                     self.buffer.next();
 
                     if let Some(symbol) = self.next_symbol() {
-                        if symbol == ':' || symbol == '(' || symbol == ')' || symbol == ',' {
-                            LexerFSMState::End
-                        } else if symbol.is_whitespace() {
+                        if symbol == ':'
+                            || symbol == '('
+                            || symbol == ')'
+                            || symbol == ','
+                            || symbol.is_whitespace()
+                        {
                             LexerFSMState::End
                         } else {
                             LexerFSMState::Text

@@ -1,13 +1,16 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use cpu::peripheral::Peripheral;
 
 pub struct RandomAccessMemories {
-    contents: Vec<u8>
+    contents: Vec<u8>,
 }
 
 impl Peripheral for RandomAccessMemories {
     fn new(size: u16) -> Self {
         Self {
-            contents: vec![0; size as usize]
+            contents: vec![0; size as usize],
         }
     }
 
@@ -25,7 +28,7 @@ impl Peripheral for RandomAccessMemories {
     }
 
     fn size(&self) -> u16 {
-        self.contents.len() as u16
+        u16::try_from(self.contents.len()).unwrap()
     }
 }
 
@@ -51,18 +54,21 @@ mod test {
         assert_eq!(ram.size(), 2048);
 
         for i in 0..2048 {
-            assert_eq!(ram.send(i, (i % 256) as u8, true), Ok((i % 256) as u8));
+            assert_eq!(
+                ram.send(i, u8::try_from(i % 256).unwrap(), true),
+                Ok(u8::try_from(i % 256).unwrap())
+            );
         }
 
         for i in 2049..65535 {
             assert_eq!(
-                ram.send(i, (i % 256) as u8, true),
+                ram.send(i, u8::try_from(i % 256).unwrap(), true),
                 Err(format!("Address {i} out of RAM range"))
             );
         }
 
         for i in 0..2048 {
-            assert_eq!(ram.contents[i], (i % 256) as u8);
+            assert_eq!(ram.contents[i], u8::try_from(i % 256).unwrap());
         }
     }
 
@@ -73,18 +79,20 @@ mod test {
         assert_eq!(ram.size(), 2048);
 
         for i in 0..2048 {
-            assert_eq!(ram.send(i, (i % 256) as u8, true), Ok((i % 256) as u8));
+            assert_eq!(
+                ram.send(i, u8::try_from(i % 256).unwrap(), true),
+                Ok(u8::try_from(i % 256).unwrap()));
         }
 
         for i in 2049..65535 {
             assert_eq!(
-                ram.send(i, (i % 256) as u8, true),
+                ram.send(i, u8::try_from(i % 256).unwrap(), true),
                 Err(format!("Address {i} out of RAM range"))
             );
         }
 
         for i in 0..2048 {
-            assert_eq!(ram.send(i, 0, false), Ok((i % 256) as u8));
+            assert_eq!(ram.send(i, 0, false), Ok(u8::try_from(i % 256).unwrap()));
         }
 
         for i in 2049..65535 {
@@ -95,7 +103,7 @@ mod test {
         }
 
         for i in 0..2048 {
-            assert_eq!(ram.contents[i], (i % 256) as u8);
+            assert_eq!(ram.contents[i], u8::try_from(i % 256).unwrap());
         }
     }
 }

@@ -1,53 +1,41 @@
-use std::u16;
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
 
 use cpu::peripheral::Peripheral;
 
 struct AddressDecoderPeripheral {
     peripheral: Box<dyn Peripheral>,
     start_address: u16,
-    end_address: u16
+    end_address: u16,
 }
 
 impl AddressDecoderPeripheral {
-    fn new(
-        peripheral: Box<dyn Peripheral>,
-        start_address: u16,
-        end_address: u16
-    ) -> Self {
+    fn new(peripheral: Box<dyn Peripheral>, start_address: u16, end_address: u16) -> Self {
         Self {
             peripheral: peripheral,
             start_address: start_address,
-            end_address: end_address
+            end_address: end_address,
         }
     }
 
-    fn send(
-        &mut self,
-        address: u16,
-        data: u8,
-        write: bool
-    ) -> Result<u8, String> {
-        self.peripheral.send(address - self.start_address, data, write)
+    fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
+        self.peripheral
+            .send(address - self.start_address, data, write)
     }
 }
 
 pub struct AddressDecoder {
-    peripherals: Vec<AddressDecoderPeripheral>
+    peripherals: Vec<AddressDecoderPeripheral>,
 }
 
 impl AddressDecoder {
-    pub fn register_peripheral(
-        &mut self,
-        peripheral: Box<dyn Peripheral>,
-        start_address: u16
-    ) {
-        let end_address = start_address
-            .overflowing_add(peripheral.size() - 1).0;
+    pub fn register_peripheral(&mut self, peripheral: Box<dyn Peripheral>, start_address: u16) {
+        let end_address = start_address.overflowing_add(peripheral.size() - 1).0;
 
         self.peripherals.push(AddressDecoderPeripheral::new(
             peripheral,
             start_address,
-            end_address
+            end_address,
         ));
     }
 }
@@ -55,23 +43,18 @@ impl AddressDecoder {
 impl Peripheral for AddressDecoder {
     fn new(_size: u16) -> Self {
         Self {
-            peripherals: Vec::new()
+            peripherals: Vec::new(),
         }
     }
 
-    fn send(
-        &mut self,
-        address: u16,
-        data: u8,
-        write: bool
-    ) -> Result<u8, String> {
+    fn send(&mut self, address: u16, data: u8, write: bool) -> Result<u8, String> {
         for peripheral in &mut self.peripherals {
             if address >= peripheral.start_address && address <= peripheral.end_address {
                 return peripheral.send(address, data, write);
             }
         }
 
-        Err(format!("Address 0x{:04X} not mapped to any peripheral", address))
+        Err(format!("Address 0x{address:04X} not mapped to any peripheral"))
     }
 
     fn size(&self) -> u16 {
@@ -112,7 +95,7 @@ mod test {
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
+                    Err(format!("Address 0x{i:04X} not mapped to any peripheral"))
                 );
             }
         }
@@ -129,35 +112,38 @@ mod test {
         adec.register_peripheral(Box::new(ram2), 0x10);
 
         for i in 0..16 {
-            assert_eq!(adec.send(i, i as u8, true), Ok(i as u8));
+            assert_eq!(adec.send(i, u8::try_from(i).unwrap() , true), Ok(u8::try_from(i).unwrap()));
         }
 
         for i in 0..=65535 {
             if i < 16 {
-                assert_eq!(adec.send(i, 0, false), Ok(i as u8));
+                assert_eq!(adec.send(i, 0, false), Ok(u8::try_from(i).unwrap()));
             } else if i < 40 {
                 assert_eq!(adec.send(i, 0, false), Ok(0));
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
+                    Err(format!("Address 0x{i:04X} not mapped to any peripheral"))
                 );
             }
         }
 
         for i in 0..24 {
-            assert_eq!(adec.send(16 + i, i as u8, true), Ok(i as u8));
+            assert_eq!(
+                adec.send(16 + i, u8::try_from(i).unwrap(), true),
+                Ok(u8::try_from(i).unwrap())
+            );
         }
 
         for i in 0..=65535 {
             if i < 16 {
-                assert_eq!(adec.send(i, 0, false), Ok(i as u8));
+                assert_eq!(adec.send(i, 0, false), Ok(u8::try_from(i).unwrap()));
             } else if i < 40 {
-                assert_eq!(adec.send(i, 0, false), Ok((i - 16) as u8));
+                assert_eq!(adec.send(i, 0, false), Ok(u8::try_from(i - 16).unwrap()));
             } else {
                 assert_eq!(
                     adec.send(i, 0, false),
-                    Err(format!("Address 0x{:04X} not mapped to any peripheral", i))
+                    Err(format!("Address 0x{i:04X} not mapped to any peripheral"))
                 );
             }
         }

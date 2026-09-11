@@ -1,3 +1,6 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use std::collections::VecDeque;
 
 use cpu::peripheral::Peripheral;
@@ -11,7 +14,7 @@ impl Peripheral for TextDisplay {
     fn new(buffer_capacity: u16) -> Self {
         Self {
             buffer: VecDeque::with_capacity(buffer_capacity as usize),
-            buffer_capacity: buffer_capacity as u8
+            buffer_capacity: u8::try_from(buffer_capacity).unwrap(),
         }
     }
 
@@ -29,7 +32,7 @@ impl Peripheral for TextDisplay {
 
             Ok(0)
         } else {
-            Err(format!("Unmapped address on TextDisplay: {}", address))
+            Err(format!("Unmapped address on TextDisplay: {address}"))
         }
     }
 

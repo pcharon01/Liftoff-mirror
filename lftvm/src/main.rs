@@ -1,3 +1,6 @@
+#![warn(clippy::all, clippy::pedantic)]
+#![allow(clippy::redundant_field_names)]
+
 use clap::{Args, Parser};
 use std::time::Duration;
 
@@ -23,7 +26,7 @@ struct FrequencyArguments {
 
     /// CPU frequency in Hz
     #[arg(long, short = 'f')]
-    hz: Option<u16>
+    hz: Option<u16>,
 }
 
 #[derive(Parser)]
@@ -36,7 +39,7 @@ struct CliOptions {
     debug: bool,
 
     /// Flat binary file to execute
-    filename: String
+    filename: String,
 }
 
 fn main() {
@@ -44,15 +47,15 @@ fn main() {
     let cli_options = CliOptions::parse();
 
     if let Some(freq) = cli_options.freq.mhz {
-        period = Duration::from_nanos((1000 / freq) as u64);
+        period = Duration::from_nanos(u64::from(1000 / freq));
     }
 
     if let Some(freq) = cli_options.freq.khz {
-        period = Duration::from_micros((1000 / freq) as u64);
+        period = Duration::from_micros(u64::from(1000 / freq));
     }
 
     if let Some(freq) = cli_options.freq.hz {
-        period = Duration::from_millis((1000 / freq) as u64);
+        period = Duration::from_millis(u64::from(1000 / freq));
     }
 
     let ram = RandomAccessMemories::new(2048);
