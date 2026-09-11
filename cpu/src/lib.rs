@@ -276,9 +276,13 @@ impl<'c> CPU<'c> {
                     | OP_CLC
                     | OP_CLV => CPUState::Implied,
                     OP_ADC_IMM | OP_LDA_IMM => CPUState::Immediate,
-                    OP_LDA_ZP | OP_STA_ZP => CPUState::ZeroPage,
+                    OP_ADC_ZP
+                    | OP_LDA_ZP
+                    | OP_STA_ZP => CPUState::ZeroPage,
                     OP_LDA_ZPL | OP_STA_ZPL => CPUState::ZeroPageL,
-                    OP_LDA_ABS | OP_STA_ABS => CPUState::Absolute,
+                    OP_ADC_ABS
+                    | OP_LDA_ABS
+                    | OP_STA_ABS => CPUState::Absolute,
                     OP_LDA_ABS_L | OP_STA_ABS_L => CPUState::AbsoluteL,
                     OP_LDA_ABS_H | OP_STA_ABS_H => CPUState::AbsoluteH,
                     OP_LDA_IND_L | OP_STA_IND_L => CPUState::IndirectL,
@@ -359,6 +363,15 @@ impl<'c> CPU<'c> {
                             true
                         ).unwrap();
                     }
+                    OP_ADC_ZP => {
+                        self.dl = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+
+                        self.a = self.alu_adc(self.a, self.dl);
+                    }
                     _ => {}
                 }
 
@@ -418,6 +431,15 @@ impl<'c> CPU<'c> {
                             self.a,
                             true
                         ).unwrap();
+                    }
+                    OP_ADC_ABS => {
+                        self.dl = self.memory.send(
+                            (self.addrh as u16) << 8 | self.addrl as u16,
+                            0,
+                            false
+                        ).unwrap();
+
+                        self.a = self.alu_adc(self.a, self.dl);
                     }
                     _ => {}
                 }

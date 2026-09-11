@@ -18,7 +18,9 @@ pub enum AddressingMode {
 pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> {
     let opcodes_table = HashMap::from([
         (String::from("adc"), HashMap::from([
-            (AddressingMode::Immediate, cpu::OP_ADC_IMM)
+            (AddressingMode::Immediate, cpu::OP_ADC_IMM),
+            (AddressingMode::Absolute, cpu::OP_ADC_ABS),
+            (AddressingMode::ZeroPage, cpu::OP_ADC_ZP)
         ])),
         (String::from("clc"), HashMap::from([(AddressingMode::Implied, cpu::OP_CLC)])),
         (String::from("clv"), HashMap::from([(AddressingMode::Implied, cpu::OP_CLV)])),
