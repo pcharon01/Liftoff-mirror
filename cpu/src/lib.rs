@@ -5,6 +5,9 @@ use std::fmt;
 use std::thread;
 use std::time::Duration;
 
+#[cfg(test)]
+mod tests;
+
 pub mod peripheral;
 use crate::peripheral::Peripheral;
 
@@ -29,7 +32,7 @@ pub const OP_LDA_ABS_L: u8 = 0x25;
 pub const OP_LDA_ABS_H: u8 = 0x26;
 pub const OP_LDA_IND_L: u8 = 0x27;
 pub const OP_LDA_IND_H: u8 = 0x28;
-pub const OP_LDA_CMB: u8 = 0x19;
+pub const OP_LDA_CMB: u8 = 0x29;
 
 pub const OP_TLA: u8 = 0x10;
 pub const OP_THA: u8 = 0x20;
@@ -467,7 +470,7 @@ impl<'c> CPU<'c> {
                     .unwrap();
                 self.pc_inc();
 
-                let (result, carry) = self.addrl.overflowing_add(1);
+                let (result, carry) = self.addrl.overflowing_add(self.l);
                 self.addrl = result;
 
                 if carry {

@@ -42,15 +42,15 @@ This section will be completed as the project evolves.
 | 0x01 | ADC #immediate | Fetches the next byte and adds it and the carry to the contents of the A register. |
 | 0x02 | ADC *absolute* | Fetches the two next bytes, concatenates them into an address, and adds the contents of this address and the carry to the contents of the A register. |
 | 0x03 | ADC *zeropage* | Fetches the next byte, and adds the contents of the address pointed by the byte and the carry to the contents of the A register. |
-| 0x0A | LDA *zeropage* | Fetches the next byte, and copies the value at the address pointed by this byte in the A register. |
-| 0x0B | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and load the address pointed by the calculated value in register A. |
-| 0x0C | LDA *absolute* | Fetches the two next bytes, concatenates them, and loads  the contents of the computed address in the A register. |
-| 0x12 | STA *zeropage* | Fetches the next byte, and copies the contents of the A register to the address pointed by the fetched byte. |
-| 0x13 | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and stores register A to the pointed address. |
-| 0x14 | STA *absolute* | Fetches the two next bytes, concatenates them, and stores the contents of the A register to the computed address. |
-| 0x20 | TLA | Transfers the value of L to A |
-| 0x21 | THA | Transfers the value of H to A |
-| 0x22 | TAL | Transfers the value of A to L |
-| 0x23 | TAH | Transfers the value of A to H |
-| 0x24 | CLC | Clears the Carry flag |
-| 0x25 | CLV | Cleaers the Overflow flag |
+| 0x21 | LDA *absolute* | Fetches the two next bytes, concatenates them, and loads  the contents of the computed address in the A register. |
+| 0x23 | LDA *zeropage* | Fetches the next byte, and copies the value at the address pointed by this byte in the A register. |
+| 0x24 | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and load the address pointed by the calculated value in register A. |
+| 0x12 | STA *absolute* | Fetches the two next bytes, concatenates them, and stores the contents of the A register to the computed address. |
+| 0x13 | STA *zeropage* | Fetches the next byte, and copies the contents of the A register to the address pointed by the fetched byte. |
+| 0x14 | STA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and stores register A to the pointed address. |
+| 0x10 | TLA | Transfers the value of L to A |
+| 0x20 | THA | Transfers the value of H to A |
+| 0x30 | TAL | Transfers the value of A to L |
+| 0x40 | TAH | Transfers the value of A to H |
+| 0x50 | CLC | Clears the Carry flag |
+| 0x60 | CLV | Cleaers the Overflow flag |

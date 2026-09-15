@@ -54,7 +54,9 @@ impl Peripheral for AddressDecoder {
             }
         }
 
-        Err(format!("Address 0x{address:04X} not mapped to any peripheral"))
+        Err(format!(
+            "Address 0x{address:04X} not mapped to any peripheral"
+        ))
     }
 
     fn size(&self) -> u16 {
@@ -112,7 +114,10 @@ mod test {
         adec.register_peripheral(Box::new(ram2), 0x10);
 
         for i in 0..16 {
-            assert_eq!(adec.send(i, u8::try_from(i).unwrap() , true), Ok(u8::try_from(i).unwrap()));
+            assert_eq!(
+                adec.send(i, u8::try_from(i).unwrap(), true),
+                Ok(u8::try_from(i).unwrap())
+            );
         }
 
         for i in 0..=65535 {

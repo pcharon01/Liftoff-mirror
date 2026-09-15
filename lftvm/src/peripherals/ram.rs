@@ -81,7 +81,8 @@ mod test {
         for i in 0..2048 {
             assert_eq!(
                 ram.send(i, u8::try_from(i % 256).unwrap(), true),
-                Ok(u8::try_from(i % 256).unwrap()));
+                Ok(u8::try_from(i % 256).unwrap())
+            );
         }
 
         for i in 2049..65535 {
