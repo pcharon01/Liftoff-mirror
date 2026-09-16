@@ -277,17 +277,17 @@ impl<'c> CPU<'c> {
                     .unwrap();
                 self.pc_inc();
 
-                match self.ir {
-                    OP_THA | OP_TLA | OP_TAL | OP_TAH | OP_CLC | OP_CLV => CPUState::Implied,
-                    OP_ADC_IMM | OP_LDA_IMM => CPUState::Immediate,
-                    OP_ADC_ZP | OP_LDA_ZP | OP_STA_ZP => CPUState::ZeroPage,
-                    OP_LDA_ZPL | OP_STA_ZPL => CPUState::ZeroPageL,
-                    OP_ADC_ABS | OP_LDA_ABS | OP_STA_ABS => CPUState::Absolute,
-                    OP_LDA_ABS_L | OP_STA_ABS_L => CPUState::AbsoluteL,
-                    OP_LDA_ABS_H | OP_STA_ABS_H => CPUState::AbsoluteH,
-                    OP_LDA_IND_L | OP_STA_IND_L => CPUState::IndirectL,
-                    OP_LDA_IND_H | OP_STA_IND_H => CPUState::IndirectH,
-                    OP_LDA_CMB | OP_STA_CMB => CPUState::Combined,
+                match self.ir & 0x0F {
+                    0 => CPUState::Implied,
+                    1 => CPUState::Immediate,
+                    2 => CPUState::Absolute,
+                    3 => CPUState::ZeroPage,
+                    4 => CPUState::ZeroPageL,
+                    5 => CPUState::AbsoluteL,
+                    6 => CPUState::AbsoluteH,
+                    7 => CPUState::IndirectL,
+                    8 => CPUState::IndirectH,
+                    9 => CPUState::Combined,
                     _ => CPUState::End,
                 }
             }
