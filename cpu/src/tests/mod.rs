@@ -3,7 +3,8 @@
 
 use crate::*;
 
-pub mod sta;
+mod sta;
+mod lda;
 
 struct TestMem {
     pub contents: Vec<u8>,

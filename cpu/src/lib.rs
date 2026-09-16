@@ -644,7 +644,7 @@ impl<'c> CPU<'c> {
                     OP_LDA_IND_H => {
                         self.a = self
                             .memory
-                            .send(u16::from(self.addrh) | u16::from(self.addrl), 0, false)
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
                     }
                     OP_STA_IND_H => {
