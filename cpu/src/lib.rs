@@ -14,6 +14,8 @@ use crate::peripheral::Peripheral;
 pub const OP_ADC_IMM: u8 = 0x01;
 pub const OP_ADC_ABS: u8 = 0x02;
 pub const OP_ADC_ZP: u8 = 0x03;
+pub const OP_ADC_ZPL: u8 = 0x04;
+pub const OP_ADC_ABS_L: u8 = 0x05;
 
 pub const OP_STA_ABS: u8 = 0x12;
 pub const OP_STA_ZP: u8 = 0x13;
@@ -401,6 +403,11 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrl), self.a, true)
                             .unwrap();
                     }
+                    OP_ADC_ZPL => {
+                        self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
+
+                        self.a = self.alu_adc(self.a, self.dl);
+                    }
                     _ => {}
                 }
 
@@ -486,6 +493,13 @@ impl<'c> CPU<'c> {
             }
             CPUState::AbsoluteL4 => {
                 match self.ir {
+                    OP_ADC_ABS_L => {
+                        self.dl = self.memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.a = self.alu_adc(self.a, self.dl);
+                    }
                     OP_LDA_ABS_L => {
                         self.a = self
                             .memory
