@@ -4,6 +4,7 @@ use super::*;
 
 #[test]
 fn test_adc_imm() {
+    // No carry, no overflow
     let mut mem = TestMem::new(2048);
     mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
     mem.send(1, 0xA0, true).expect("Failed to write to  memory");
@@ -11,9 +12,53 @@ fn test_adc_imm() {
     let mut cpu = CPU::new(&mut mem);
     cpu.a = 0x0A;
 
-    cpu.run(Duration::from_micros(10), false);
+    cpu.run(Duration::from_millis(10), false);
 
     assert_eq!(0xAA, cpu.a);
+    assert!(!cpu.get_carry());
+    assert!(!cpu.get_overflow());
+
+    // Carry, no overflow
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(1, 0xCC, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0xCC;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0x98, cpu.a);
+    assert!(cpu.get_carry());
+    assert!(!cpu.get_overflow());
+
+    // No carry, overflow
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(1, 0x75, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0x65;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0xDA, cpu.a);
+    assert!(!cpu.get_carry());
+    assert!(cpu.get_overflow());
+
+    // Carry, overflow
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(1, 0xAA, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0xAA;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0x54, cpu.a);
+    assert!(cpu.get_carry());
+    assert!(cpu.get_overflow());
 }
 
 #[test]
