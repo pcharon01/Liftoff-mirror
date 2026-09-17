@@ -16,6 +16,7 @@ pub const OP_ADC_ABS: u8 = 0x02;
 pub const OP_ADC_ZP: u8 = 0x03;
 pub const OP_ADC_ZPL: u8 = 0x04;
 pub const OP_ADC_ABS_L: u8 = 0x05;
+pub const OP_ADC_ABS_H: u8 = 0x06;
 
 pub const OP_STA_ABS: u8 = 0x12;
 pub const OP_STA_ZP: u8 = 0x13;
@@ -555,6 +556,13 @@ impl<'c> CPU<'c> {
             }
             CPUState::AbsoluteH5 => {
                 match self.ir {
+                    OP_ADC_ABS_H => {
+                        self.dl = self.memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.a = self.alu_adc(self.a, self.dl);
+                    }
                     OP_LDA_ABS_H => {
                         self.a = self
                             .memory

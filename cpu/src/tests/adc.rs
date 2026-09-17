@@ -124,4 +124,52 @@ fn test_adc_abs_l() {
     cpu.run(Duration::from_millis(10), false);
 
     assert_eq!(0xAA, cpu.a);
+
+    // With page boundary crossing
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_ABS_L, true).expect("Failed to write to memory");
+    mem.send(1, 0x02, true).expect("Failed to write to memory");
+    mem.send(2, 0x03, true).expect("Failed to write to memory");
+    mem.send(0x0401, 0xA5, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0x05;
+    cpu.l = 0xFF;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0xAA, cpu.a);
+}
+
+#[test]
+fn test_adc_abs_h() {
+    // Without page boundary crossing
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_ABS_H, true).expect("Failed to write to memory");
+    mem.send(1, 0x04, true).expect("Failed to write to memory");
+    mem.send(2, 0x04, true).expect("Failed to write to memory");
+    mem.send(0x04CE, 0x25, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0x04;
+    cpu.h = 0xCA;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0x29, cpu.a);
+
+    // With page boundary crossing
+    let mut mem = TestMem::new(2048);
+    mem.send(0, OP_ADC_ABS_H, true).expect("Failed to write to memory");
+    mem.send(1, 0x04, true).expect("Failed to write to memory");
+    mem.send(2, 0x04, true).expect("Failed to write to memory");
+    mem.send(0x0502, 0x5A, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+    cpu.a = 0x05;
+    cpu.h = 0xFE;
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0x5F, cpu.a);
 }
