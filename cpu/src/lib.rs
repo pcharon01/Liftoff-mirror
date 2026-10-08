@@ -236,23 +236,49 @@ impl<'c> CPU<'c> {
         }
     }
 
-    fn alu_adc(&mut self, op_a: u8, op_b: u8) -> u8 {
-        let (mut result, cr) = op_a.overflowing_add(op_b);
+    fn alu(&mut self, op_a: u8, op_b: u8, operation: u8) -> u8 {
+        match operation {
+            0x00 => {
+                let (mut result, mut cr) = op_a.overflowing_add(op_b);
 
-        if self.get_carry() {
-            result += 1;
+                if self.get_carry() {
+                    (result, cr) = result.overflowing_add(1);
+                }
+
+                let of = (!(op_a ^ op_b) & (op_a ^ result)) >> 7;
+                let neg = result & 0x80 != 0;
+                let z = result == 0;
+
+                self.set_carry(cr);
+                self.set_overflow(of > 0);
+                self.set_neg(neg);
+                self.set_zero(z);
+
+                result
+            },
+            0x01 => {
+                let (mut result, mut cr) = op_a.overflowing_sub(op_b);
+
+                if self.get_carry() {
+                    (result, cr) = result.overflowing_sub(1);
+                }
+
+                let of = ((!op_a & op_b & result) | (op_a & !op_b & !result)) >> 7;
+                let neg = result & 0x80 != 0;
+                let z = result == 0;
+
+                self.set_carry(cr);
+                self.set_overflow(of > 0);
+                self.set_neg(neg);
+                self.set_zero(z);
+
+                result
+            }
+            0x02 => op_a & op_b,
+            0x03 => op_a | op_b,
+            0x04 => op_a ^ op_b,
+            _ => 0
         }
-
-        let of = (!(op_a ^ op_b) & (op_a ^ result)) >> 7;
-        let neg = result & 0x80 != 0;
-        let z = result == 0;
-
-        self.set_carry(cr);
-        self.set_overflow(of > 0);
-        self.set_neg(neg);
-        self.set_zero(z);
-
-        result
     }
 
     fn pc_inc(&mut self) {
@@ -331,7 +357,7 @@ impl<'c> CPU<'c> {
 
                 match self.ir {
                     OP_ADC_IMM => {
-                        self.a = self.alu_adc(self.a, data);
+                        self.a = self.alu(self.a, data, 0x00);
                     }
                     OP_LDA_IMM => {
                         self.a = data;
@@ -374,7 +400,7 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu_adc(self.a, self.dl);
+                        self.a = self.alu(self.a, self.dl, 0x00);
                     }
                     _ => {}
                 }
@@ -408,7 +434,7 @@ impl<'c> CPU<'c> {
                     OP_ADC_ZPL => {
                         self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
 
-                        self.a = self.alu_adc(self.a, self.dl);
+                        self.a = self.alu(self.a, self.dl, 0x00);
                     }
                     _ => {}
                 }
@@ -456,7 +482,7 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu_adc(self.a, self.dl);
+                        self.a = self.alu(self.a, self.dl, 0x00);
                     }
                     _ => {}
                 }
@@ -500,7 +526,7 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu_adc(self.a, self.dl);
+                        self.a = self.alu(self.a, self.dl, 0x00);
                     }
                     OP_LDA_ABS_L => {
                         self.a = self
@@ -562,7 +588,7 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu_adc(self.a, self.dl);
+                        self.a = self.alu(self.a, self.dl, 0x00);
                     }
                     OP_LDA_ABS_H => {
                         self.a = self
@@ -615,7 +641,7 @@ impl<'c> CPU<'c> {
                         self.dl = self.memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
-                    
+
                         self.a += self.dl;
                     }
                     OP_LDA_IND_L => {
