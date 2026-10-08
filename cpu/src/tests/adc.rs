@@ -6,7 +6,7 @@ use super::*;
 fn test_adc_imm() {
     // No carry, no overflow
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
     mem.send(1, 0xA0, true).expect("Failed to write to  memory");
 
     let mut cpu = CPU::new(&mut mem);
@@ -20,7 +20,7 @@ fn test_adc_imm() {
 
     // Carry, no overflow
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
     mem.send(1, 0xCC, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
@@ -34,7 +34,7 @@ fn test_adc_imm() {
 
     // No carry, overflow
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
     mem.send(1, 0x75, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
@@ -48,7 +48,7 @@ fn test_adc_imm() {
 
     // Carry, overflow
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IMM, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
     mem.send(1, 0xAA, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
@@ -64,7 +64,7 @@ fn test_adc_imm() {
 #[test]
 fn test_adc_abs() {
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ABS, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ABS, true).expect("Failed to write to memory");
     mem.send(1, 0xCC, true).expect("Failed to write to memory");
     mem.send(2, 0x04, true).expect("Failed to write to memory");
     mem.send(0x04CC, 0xA1, true).expect("Failed to write to  memory");
@@ -80,7 +80,7 @@ fn test_adc_abs() {
 #[test]
 fn test_adc_zp() {
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ZP, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ZP, true).expect("Failed to write to memory");
     mem.send(1, 0xCA, true).expect("Failed to write to memory");
     mem.send(0xCA, 0xA2, true).expect("Failed to write to memory");
 
@@ -95,7 +95,7 @@ fn test_adc_zp() {
 #[test]
 fn test_adc_zpl() {
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ZPL, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ZPL, true).expect("Failed to write to memory");
     mem.send(1, 0xBA, true).expect("Failed to write to memory");
     mem.send(0x63, 0xA3, true).expect("Failed to write to memory");
 
@@ -112,7 +112,7 @@ fn test_adc_zpl() {
 fn test_adc_abs_l() {
     // Without page boundary crossing
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ABS_L, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ABSL, true).expect("Failed to write to memory");
     mem.send(1, 0x00, true).expect("Failed to write to memory");
     mem.send(2, 0x05, true).expect("Failed to write to memory");
     mem.send(0x5C7, 0xA4, true).expect("Failed to write to memory");
@@ -127,7 +127,7 @@ fn test_adc_abs_l() {
 
     // With page boundary crossing
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ABS_L, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ABSL, true).expect("Failed to write to memory");
     mem.send(1, 0x02, true).expect("Failed to write to memory");
     mem.send(2, 0x03, true).expect("Failed to write to memory");
     mem.send(0x0401, 0xA5, true).expect("Failed to write to memory");
@@ -145,7 +145,7 @@ fn test_adc_abs_l() {
 fn test_adc_abs_h() {
     // Without page boundary crossing
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ABS_H, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ABSH, true).expect("Failed to write to memory");
     mem.send(1, 0x04, true).expect("Failed to write to memory");
     mem.send(2, 0x04, true).expect("Failed to write to memory");
     mem.send(0x04CE, 0x25, true).expect("Failed to write to memory");
@@ -160,7 +160,7 @@ fn test_adc_abs_h() {
 
     // With page boundary crossing
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_ABS_H, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_ABSH, true).expect("Failed to write to memory");
     mem.send(1, 0x04, true).expect("Failed to write to memory");
     mem.send(2, 0x04, true).expect("Failed to write to memory");
     mem.send(0x0502, 0x5A, true).expect("Failed to write to memory");
@@ -178,7 +178,7 @@ fn test_adc_abs_h() {
 fn test_adc_ind_l() {
     // Without zero-page wrapping
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IND_L, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_INDL, true).expect("Failed to write to memory");
     mem.send(1, 0x55, true).expect("Failed to write to memory");
     mem.send(0x59, 0xAA, true).expect("Failed to write to memory");
     mem.send(0x5A, 0x01, true).expect("Failed to write to memory");
@@ -194,7 +194,7 @@ fn test_adc_ind_l() {
 
     // With zero-page wrapping
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC_IND_L, true).expect("Failed to write to memory");
+    mem.send(0, OP_ADC | ADDR_INDL, true).expect("Failed to write to memory");
     mem.send(1, 0xFE, true).expect("Failed to write to memory");
     mem.send(2, 0xFF, true).expect("Failed to write to memory");
     mem.send(3, 0x01, true).expect("Failed to write to memory");
