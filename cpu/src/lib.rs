@@ -349,8 +349,8 @@ impl<'c> CPU<'c> {
                 self.pc_inc();
 
                 match self.ir & 0xF0 {
-                    OP_ADC => {
-                        self.a = self.alu(self.a, data, 0x00);
+                    0..OP_EOR => {
+                        self.a = self.alu(self.a, data, self.ir >> 4);
                     }
                     OP_LDA => {
                         self.a = data;
@@ -387,13 +387,13 @@ impl<'c> CPU<'c> {
                             )
                             .unwrap();
                     }
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, 0x00);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     _ => {}
                 }
@@ -424,10 +424,10 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrl), self.a, true)
                             .unwrap();
                     }
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
 
-                        self.a = self.alu(self.a, self.dl, 0x00);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     _ => {}
                 }
@@ -469,13 +469,13 @@ impl<'c> CPU<'c> {
                             )
                             .unwrap();
                     }
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, 0x00);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     _ => {}
                 }
@@ -514,12 +514,12 @@ impl<'c> CPU<'c> {
             }
             CPUState::AbsoluteL4 => {
                 match self.ir & 0xF0 {
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self.memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, 0x00);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     OP_LDA => {
                         self.a = self
@@ -576,12 +576,12 @@ impl<'c> CPU<'c> {
             }
             CPUState::AbsoluteH5 => {
                 match self.ir & 0xF0 {
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self.memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, 0x00);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     OP_LDA => {
                         self.a = self
@@ -630,7 +630,7 @@ impl<'c> CPU<'c> {
             }
             CPUState::IndirectL5 => {
                 match self.ir & 0xF0 {
-                    OP_ADC => {
+                    0..OP_EOR => {
                         self.dl = self.memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();

@@ -208,3 +208,7 @@ fn test_adc_ind_l() {
 
     assert_eq!(0xAA, cpu.a);
 }
+
+#[test]
+fn test_sbc_imm() {
+}

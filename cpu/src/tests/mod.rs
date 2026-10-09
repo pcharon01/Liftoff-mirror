@@ -3,7 +3,7 @@
 
 use crate::*;
 
-mod adc;
+mod alu;
 mod lda;
 mod sta;
 
