@@ -1,5 +1,10 @@
 # Liftoff assembler (`lftas`) manual
 
+![CC BY-SA 4.0](https://creativecommons.org/wp-content/themes/vocabulary-theme/vocabulary/svg/cc/license_badges/big/by_sa.svg)
+
+This document is placed under the Creative Commons Attribution-ShareAlike 4.0
+licence. For more information, check https://creativecommons.org/licenses/by-sa/4.0/.
+
 ## Overview
 
 `lftas` can be invoked with a couple command-line options:

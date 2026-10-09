@@ -1,56 +1,134 @@
-# The Liftoff Instruction set
+# The Liftoff instruction set
 
-**⚠️ This document is obsolete and has been planned to be replaced. Its contents
-may be outdated, inaccurate and incomplete. ⚠️**
+The Liftoff virtual machine implements an 8-bit instruction set, drawing its 
+primary inspiration from the MOS 6502. This document summarises some aspects of
+the CPU internals the programmer will have to deal with, and the instructions
+available to the programmer and how they access to the system memory.
 
-The Liftoff ISA is a modified MOS6502 instruction set (opcode reordering, minor 
-registers changes and renaming), and extends it with an additional addressing 
-mode (the "combined" addressing mode).
+## Disclaimer
 
-The instruction set is based on the reference available at 
-<https://www.masswerk.at/6502/6502_instruction_set.html>.
+This document follows along the development of the virtual machine. While the
+best effort is provided to always keep it up to date with the project changes,
+it may occasionally lag behind the latest updates and display inaccurate or
+outdated informations.
 
-## Vectors
+## Licensing
 
-The *reset vector* is the address of the program entry point. This restart
-vector is located in the memory at address 0xFFFE-0xFFFF. When started up, the
-CPU will concatenate the contents of these locations and jump at the formed
+![CC BY-SA 4.0](https://creativecommons.org/wp-content/themes/vocabulary-theme/vocabulary/svg/cc/license_badges/big/by_sa.svg)
+
+This document is placed under the Creative Commons Attribution-ShareAlike 4.0
+licence. For more information, check
+https://creativecommons.org/licenses/by-sa/4.0/.
+
+## Processor registers
+
+The Liftoff CPU defines three programmer-visible registers: the Accumulator (A),
+the Low index (L) and the High index (H).
+
+### Accumulator register
+
+The Accumulator register has direct access to the Arithmetic and Logic Unit. It
+is intended to store the data arithmetic operations are carried on, and as
+intermediate storage in the case of data movement in memory. Its value can also
+be trandferred from and to index registers.
+
+### Index registers
+
+The intended use of the index registers is to build and manipulate the memory 
+addresses used in select addressing modes. As they are not connected to the
+Arithmetic and Logic Unit, limited operations can be carried on the values 
+inside without transferring to and from the accumulator.
+
+Among the available operations for the index registers, their value can be
+incremented, decremented, stored into and loaded from the memory, transferred
+between them and the accumulator, and used in comparisons.
+
+## Addressing modes
+
+### Implied addressing
+
+Some instructions, such as register to register transfer for instance, don't
+need the programmer to provide a source or target address in the memory or
+additional parameters. These instructions fit on a single byte.
+
+### Immediate addressing
+
+In immediate addressing, the programmer does not specify a memory address; they
+directly specify the value the operation will be carried on. For example, 
+`LDA #5` will directly place the value 5 into the A register, rather than the
+value at the memory address 5.
+
+### Absolute addressing
+
+In absolute addressing, the programmer directly specifies the memory address of
+the operand. As a memory address is 16 bits, the instructions spans three bytes
+in the memory: the opcode, the low address byte, then the high address byte.
+**Note the order of the bytes is reversed**.
+
+### Zero-page addressing
+
+This addressing mode is similar to absolute addressing, but the specified
+address is a single byte. While it only allows addressing the first 256 memory
+places, it requires less clock cycles than absolute addressing. The instruction
+fits on two bytes: the opcode, and the zero-page address.
+
+### Zero-page, L-indexed addressing
+
+This addressing mode also needs the programmer to specify a single byte address,
+but in this addressing mode, the contents of the L register will be added to the
+specified address. As the addition ignores the carry, the final operand address
+is modulo 256. The instruction fits on two bytes: the opcode and the zero-page
 address.
 
-## Registers
+### Absolute, L-indexed and H-indexed addressing
 
-### General purpose registers
+Similar to absolute addressing, absolute L-indexed (respectively H-indexed)
+addressing needs the programmer to specify a 16-bit (2-byte address). The 
+operand address will be formed by adding the contents of the L (resp. H) 
+register to the specified address.
 
-The Liftoff ISA specifies three general purpose registers: `A` (Accumulator), 
-`H` (Index, combined high byte) and `L` (Index, combined low byte).
+### Indirect, L-indexed addressing
 
-### Status register
+Indirect addressing is slower (as it requires a first memory read) and requires
+more clock cycles (as it requires additional arithmetic operations).
 
-The status register `sr` contains the processor status flags: Negative (`N`), 
-Zero (`Z`), Carry (`C`), Overflow (`V`).
+L-indexed indirect addressing requires the programmer to specify a single-byte 
+(zero-page) address. The contents of the L register is added to this zero-page
+address (modulo 256) to form an intermediate zero-page address ZP. The operand
+address is finally formed by concatenating the values of the memory at ZP and 
+ZP+1.
 
-| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| :--- | :--- | :--- | :---  | :--- | :--- | :--- | :---  |
-| N | Z | C | V |
+We can illustrate this by an example: `LDA (L, $55)` corresponds to the LDA 
+instruction with L-indexed indirect addressing. Let us assume the memory holds 
+the value `h01` at addres `$59` and `hFE` at address `$60`., and the register L 
+contains the value 4.
 
-## Implemented instructions
+First, we add L to the specified address, here `$55` to obtain the address 
+`$59`. Then, we fetch the values at addresses `$59` and `$59+1` (= `$60`), which
+are respectively `h01` and `hFE`. Finally, we load into register A the contents
+of the resulting address `$h01FE`.
 
-This section will be completed as the project evolves.
+### Indirect, H-indexed addressing
 
-| Opcode | Operation | Details |
-| :--- | :--- | :--- |
-| 0x01 | ADC #immediate | Fetches the next byte and adds it and the carry to the contents of the A register. |
-| 0x02 | ADC *absolute* | Fetches the two next bytes, concatenates them into an address, and adds the contents of this address and the carry to the contents of the A register. |
-| 0x03 | ADC *zeropage* | Fetches the next byte, and adds the contents of the address pointed by the byte and the carry to the contents of the A register. |
-| 0x21 | LDA *absolute* | Fetches the two next bytes, concatenates them, and loads  the contents of the computed address in the A register. |
-| 0x23 | LDA *zeropage* | Fetches the next byte, and copies the value at the address pointed by this byte in the A register. |
-| 0x24 | LDA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and load the address pointed by the calculated value in register A. |
-| 0x12 | STA *absolute* | Fetches the two next bytes, concatenates them, and stores the contents of the A register to the computed address. |
-| 0x13 | STA *zeropage* | Fetches the next byte, and copies the contents of the A register to the address pointed by the fetched byte. |
-| 0x14 | STA *L, zeropage* | Fetches the next byte, adds the contents of L to it, wraps to 255 and stores register A to the pointed address. |
-| 0x10 | TLA | Transfers the value of L to A |
-| 0x20 | THA | Transfers the value of H to A |
-| 0x30 | TAL | Transfers the value of A to L |
-| 0x40 | TAH | Transfers the value of A to H |
-| 0x50 | CLC | Clears the Carry flag |
-| 0x60 | CLV | Cleaers the Overflow flag |
+H-indexed indirect addressing is similar to L-indexed addressing, safe for the
+addition which happens at a different step.
+
+Once again, H-indexed indirect addressing only needs a zero-page address. The
+contents of this address and the next (modulo 256 still) are fetched and
+concatenated to form a 16-bit address. The contents of the H register is added
+to the 16-bit address to form the final address of the operand.
+
+We can also illustrate this by an example: `LDA H, ($55)` corresponds to the LDA 
+instruction with L-indexed indirect addressing. Let us assume the memory holds 
+the value `h23` at addres `$55` and `hFE` at address `$56`., and the register H 
+contains the value 4.
+
+First, we fetch the values in memory at `$55` and `$55+1` (= `$56`), which are
+respectively `h23` and `hFE`. We then concatenate them, which makes `$h23FE`
+and add the contents of the H register, which makes `$h2402`. Finally, we load
+into the register A the contents of the resulting address `$h2402`.
+
+### Combined addressing
+
+In this addressing mode, the operand address is formed by concatenating the
+values of the H and L register. The instruction also fits on a single byte.
