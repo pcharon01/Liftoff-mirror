@@ -690,6 +690,13 @@ impl<'c> CPU<'c> {
             }
             CPUState::IndirectH5 => {
                 match self.ir & 0xF0 {
+                    0..OP_EOR => {
+                        self.dl = self.memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                    }
                     OP_LDA => {
                         self.a = self
                             .memory
@@ -711,6 +718,13 @@ impl<'c> CPU<'c> {
             }
             CPUState::Combined => {
                 match self.ir & 0xF0 {
+                    0..OP_EOR => {
+                        self.dl = self.memory
+                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
+                            .unwrap();
+
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                    }
                     OP_LDA => {
                         self.a = self
                             .memory
