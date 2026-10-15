@@ -375,15 +375,15 @@ fn test_sbc_ind_l() {
     mem.send(1, 0x55, true).expect("Failed to write to memory");
     mem.send(0x59, 0xAA, true).expect("Failed to write to memory");
     mem.send(0x5A, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x1AA, 0xA6, true).expect("Failed to write to memory");
+    mem.send(0x1AA, 0x04, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x04;
+    cpu.a = 0xA6;
     cpu.l = 0x04;
 
     cpu.run(Duration::from_millis(10), false);
 
-    assert_eq!(0xAA, cpu.a);
+    assert_eq!(0xA2, cpu.a);
 
     // With zero-page wrapping
     let mut mem = TestMem::new(2048);
@@ -391,13 +391,13 @@ fn test_sbc_ind_l() {
     mem.send(1, 0xFE, true).expect("Failed to write to memory");
     mem.send(2, 0xFF, true).expect("Failed to write to memory");
     mem.send(3, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x1FF, 0xA6, true).expect("Failed to write to memory");
+    mem.send(0x1FF, 0x04, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x04;
+    cpu.a = 0xA6;
     cpu.l = 0x04;
 
     cpu.run(Duration::from_millis(10), false);
 
-    assert_eq!(0xAA, cpu.a);
+    assert_eq!(0xA2, cpu.a);
 }

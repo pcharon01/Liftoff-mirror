@@ -635,7 +635,7 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a += self.dl;
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
                     }
                     OP_LDA => {
                         self.a = self
