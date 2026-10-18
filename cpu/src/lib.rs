@@ -354,6 +354,9 @@ impl<'c> CPU<'c> {
                     }
                     OP_LDA => {
                         self.a = data;
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     _ => {}
                 }
@@ -377,6 +380,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+                    
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -418,6 +424,9 @@ impl<'c> CPU<'c> {
                 match self.ir & 0xF0 {
                     OP_LDA => {
                         self.a = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -459,6 +468,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -526,6 +538,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -588,6 +603,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -642,6 +660,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -702,6 +723,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory
@@ -730,6 +754,9 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
                             .unwrap();
+
+                        self.set_neg(self.a & 0x80 > 0);
+                        self.set_zero(self.a == 0);
                     }
                     OP_STA => {
                         self.memory

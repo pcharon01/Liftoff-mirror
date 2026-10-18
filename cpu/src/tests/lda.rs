@@ -1,9 +1,5 @@
 use std::time::Duration;
 
-/////////////////////////////////
-// TODO: Make LDA sez NZ flags //
-/////////////////////////////////
-
 use super::*;
 
 #[test]
@@ -18,17 +14,34 @@ fn test_lda_imm() {
     cpu.run(Duration::from_millis(10), false);
 
     assert_eq!(42, cpu.a);
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 
     let mut mem = TestMem::new(2048);
 
     mem.send(0, OP_LDA | ADDR_IMM, true).expect("Failed to write to memory");
-    mem.send(1, 254, true).expect("Failed to write to memory");
+    mem.send(1, 0xFE, true).expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
 
     cpu.run(Duration::from_millis(10), false);
 
-    assert_eq!(254, cpu.a);
+    assert_eq!(0xFE, cpu.a);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
+
+    let mut mem = TestMem::new(2048);
+
+    mem.send(0, OP_LDA | ADDR_IMM, true).expect("Failed to write to memory");
+    mem.send(1, 0x00, true).expect("Failed to write to memory");
+
+    let mut cpu = CPU::new(&mut mem);
+
+    cpu.run(Duration::from_millis(10), false);
+
+    assert_eq!(0x00, cpu.a);
+    assert!(!cpu.get_neg());
+    assert!(cpu.get_zero());
 }
 
 #[test]
