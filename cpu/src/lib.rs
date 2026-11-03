@@ -232,17 +232,19 @@ impl<'c> CPU<'c> {
     fn alu(&mut self, op_a: u8, op_b: u8, operation: u8) -> u8 {
         match operation {
             0x00 => {
-                let (mut result, mut cr) = op_a.overflowing_add(op_b);
+                let (mut result, cr) = op_a.overflowing_add(op_b);
+
+                let mut cr2 = false;
 
                 if self.get_carry() {
-                    (result, cr) = result.overflowing_add(1);
+                    (result, cr2) = result.overflowing_add(1);
                 }
 
                 let of = (!(op_a ^ op_b) & (op_a ^ result)) >> 7;
                 let neg = result & 0x80 != 0;
                 let z = result == 0;
 
-                self.set_carry(cr);
+                self.set_carry(cr | cr2);
                 self.set_overflow(of > 0);
                 self.set_neg(neg);
                 self.set_zero(z);
@@ -380,7 +382,7 @@ impl<'c> CPU<'c> {
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
-                    
+
                         self.set_neg(self.a & 0x80 > 0);
                         self.set_zero(self.a == 0);
                     }

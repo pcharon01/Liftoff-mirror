@@ -1,260 +1,626 @@
 use super::*;
 
+struct AdditionTestVector {
+    m: u8,
+    a: u8,
+    result: u8,
+    c: bool,
+    expected_cout: bool,
+    expected_vout: Option<bool>,
+}
+
+const TEST_MATRIX: [AdditionTestVector; 12] = [
+    AdditionTestVector {
+        m: 211,
+        a: 13,
+        result: 225,
+        c: true,
+        expected_cout: false,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        m: 6,
+        a: 254,
+        result: 5,
+        c: true,
+        expected_cout: true,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        m: 0x10,
+        a: 0x02,
+        result: 0x12,
+        c: false,
+        expected_cout: false,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        m: 0x10,
+        a: 0x01,
+        result: 0x11,
+        c: false,
+        expected_cout: false,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        m: 0x80,
+        a: 0x80,
+        result: 0x00,
+        c: false,
+        expected_cout: true,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        m: 0x00,
+        a: 0x01,
+        result: 0x02,
+        c: true,
+        expected_cout: false,
+        expected_vout: None,
+    },
+    AdditionTestVector {
+        a: 5,
+        m: 7,
+        result: 12,
+        c: false,
+        expected_cout: false,
+        expected_vout: Some(false),
+    },
+    AdditionTestVector {
+        a: 127,
+        m: 2,
+        result: 0x81, // -127
+        c: false,
+        expected_cout: false,
+        expected_vout: Some(true),
+    },
+    AdditionTestVector {
+        a: 5,
+        m: 0xFD, // -3
+        result: 2,
+        c: false,
+        expected_cout: true,
+        expected_vout: Some(false),
+    },
+    AdditionTestVector {
+        a: 5,
+        m: 0xF9,      // -7
+        result: 0xFE, // -2
+        c: false,
+        expected_cout: false,
+        expected_vout: Some(false),
+    },
+    AdditionTestVector {
+        a: 0xFB,      // -5
+        m: 0xF9,      // -7
+        result: 0xF4, // -12
+        c: false,
+        expected_cout: true,
+        expected_vout: Some(false),
+    },
+    AdditionTestVector {
+        a: 0xBE, // -66
+        m: 0xBF, // -65
+        result: 125,
+        c: false,
+        expected_cout: true,
+        expected_vout: Some(true),
+    },
+];
+
 #[test]
 fn test_adc_imm() {
-    // No carry, no overflow
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
-    mem.send(1, 0xA0, true).expect("Failed to write to  memory");
+    for vector in TEST_MATRIX {
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_IMM, true)
+            .expect("Failed to write to memory");
+        mem.send(1, vector.m, true)
+            .expect("Failed to write to memory");
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x0A;
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
 
-    cpu.run(Duration::from_millis(10), false);
+        cpu.run(Duration::from_micros(10), false);
 
-    assert_eq!(0xAA, cpu.a);
-    assert!(!cpu.get_carry());
-    assert!(!cpu.get_overflow());
+        println!(
+            "Test: A = {}, M = {}, addressing mode immediate",
+            vector.a, vector.m
+        );
 
-    // Carry, no overflow
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
-    mem.send(1, 0xCC, true).expect("Failed to write to memory");
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0xCC;
-
-    cpu.run(Duration::from_millis(10), false);
-
-    assert_eq!(0x98, cpu.a);
-    assert!(cpu.get_carry());
-    assert!(!cpu.get_overflow());
-
-    // No carry, overflow
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
-    mem.send(1, 0x75, true).expect("Failed to write to memory");
-
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x65;
-
-    cpu.run(Duration::from_millis(10), false);
-
-    assert_eq!(0xDA, cpu.a);
-    assert!(!cpu.get_carry());
-    assert!(cpu.get_overflow());
-
-    // Carry, overflow
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_IMM, true).expect("Failed to write to memory");
-    mem.send(1, 0xAA, true).expect("Failed to write to memory");
-
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0xAA;
-
-    cpu.run(Duration::from_millis(10), false);
-
-    assert_eq!(0x54, cpu.a);
-    assert!(cpu.get_carry());
-    assert!(cpu.get_overflow());
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_abs() {
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ABS, true).expect("Failed to write to memory");
-    mem.send(1, 0xCC, true).expect("Failed to write to memory");
-    mem.send(2, 0x04, true).expect("Failed to write to memory");
-    mem.send(0x04CC, 0xA1, true).expect("Failed to write to  memory");
+    let mut address = 0u16;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x09;
+    for vector in TEST_MATRIX {
+        while address > 2047 || address < 3 {
+            address = rand::random();
+        }
 
-    cpu.run(Duration::from_micros(10), false);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    assert_eq!(0xAA, cpu.a);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_ABS, true)
+            .expect("Failed to write to memory");
+        mem.send(1, addrl, true).expect("Failed to write to memory");
+        mem.send(2, addrh, true).expect("Failed to write to memory");
+        mem.send(address, vector.m, true)
+            .expect("Failed to write to memory");
+
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+
+        cpu.run(Duration::from_micros(10), false);
+
+        println!(
+            "Test: A = {}, M = {}, addressing mode absolute",
+            vector.a, vector.m
+        );
+
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_zp() {
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ZP, true).expect("Failed to write to memory");
-    mem.send(1, 0xCA, true).expect("Failed to write to memory");
-    mem.send(0xCA, 0xA2, true).expect("Failed to write to memory");
+    let mut zp = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x08;
+    for vector in TEST_MATRIX {
+        while zp < 2 {
+            zp = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_ZP, true)
+            .expect("Failed to write to memory");
+        mem.send(1, zp, true).expect("Failed to write to memory");
+        mem.send(zp as u16, vector.m, true)
+            .expect("Failed to write to memory");
 
-    assert_eq!(0xAA, cpu.a);
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+
+        cpu.run(Duration::from_micros(10), false);
+
+        println!(
+            "Test: A = {}, M = {}, addressing mode zero page",
+            vector.a, vector.m
+        );
+
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_zpl() {
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ZPL, true).expect("Failed to write to memory");
-    mem.send(1, 0xBA, true).expect("Failed to write to memory");
-    mem.send(0x63, 0xA3, true).expect("Failed to write to memory");
+    let mut zp = 0u8;
+    let mut l = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x07;
-    cpu.l = 0xA9;
+    for vector in TEST_MATRIX {
+        while zp.overflowing_add(l).0 < 2 {
+            l = rand::random();
+            zp = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_ZPL, true)
+            .expect("Failed to write to memory");
+        mem.send(1, zp, true).expect("Failed to write to memory");
+        mem.send(l.overflowing_add(zp).0 as u16, vector.m, true)
+            .expect("Failed to write to memory");
 
-    assert_eq!(0xAA, cpu.a);
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+        cpu.l = l;
+
+        cpu.run(Duration::from_micros(10), false);
+
+        println!(
+            "Test: A = {}, M = {}, addressing mode zero page L",
+            vector.a, vector.m
+        );
+
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_abs_l() {
-    // Without page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ABSL, true).expect("Failed to write to memory");
-    mem.send(1, 0x00, true).expect("Failed to write to memory");
-    mem.send(2, 0x05, true).expect("Failed to write to memory");
-    mem.send(0x5C7, 0xA4, true).expect("Failed to write to memory");
+    let mut address = 0u16;
+    let mut l = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x06;
-    cpu.l = 0xC7;
+    for vector in TEST_MATRIX {
+        while address.overflowing_add(l as u16).0 < 3 || address.overflowing_add(l as u16).0 > 2047
+        {
+            address = rand::random();
+            l = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    assert_eq!(0xAA, cpu.a);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_ABSL, true)
+            .expect("Failed to write to memory");
+        mem.send(1, addrl, true).expect("Failed to write to memory");
+        mem.send(2, addrh, true).expect("Failed to write to memory");
+        mem.send(address.overflowing_add(l as u16).0, vector.m, true)
+            .expect("Failed to write to memory");
 
-    // With page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ABSL, true).expect("Failed to write to memory");
-    mem.send(1, 0x02, true).expect("Failed to write to memory");
-    mem.send(2, 0x03, true).expect("Failed to write to memory");
-    mem.send(0x0401, 0xA5, true).expect("Failed to write to memory");
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+        cpu.l = l;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x05;
-    cpu.l = 0xFF;
+        cpu.run(Duration::from_micros(10), false);
 
-    cpu.run(Duration::from_millis(10), false);
+        println!(
+            "Test: A = {}, M = {}, addressing mode absolute L",
+            vector.a, vector.m
+        );
 
-    assert_eq!(0xAA, cpu.a);
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_abs_h() {
-    // Without page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ABSH, true).expect("Failed to write to memory");
-    mem.send(1, 0x04, true).expect("Failed to write to memory");
-    mem.send(2, 0x04, true).expect("Failed to write to memory");
-    mem.send(0x04CE, 0x25, true).expect("Failed to write to memory");
+    let mut address = 0u16;
+    let mut h = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x04;
-    cpu.h = 0xCA;
+    for vector in TEST_MATRIX {
+        while address.overflowing_add(h as u16).0 < 3 || address.overflowing_add(h as u16).0 > 2047
+        {
+            address = rand::random();
+            h = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    assert_eq!(0x29, cpu.a);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_ABSH, true)
+            .expect("Failed to write to memory");
+        mem.send(1, addrl, true).expect("Failed to write to memory");
+        mem.send(2, addrh, true).expect("Failed to write to memory");
+        mem.send(address.overflowing_add(h as u16).0, vector.m, true)
+            .expect("Failed to write to memory");
 
-    // With page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_ABSH, true).expect("Failed to write to memory");
-    mem.send(1, 0x04, true).expect("Failed to write to memory");
-    mem.send(2, 0x04, true).expect("Failed to write to memory");
-    mem.send(0x0502, 0x5A, true).expect("Failed to write to memory");
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+        cpu.h = h;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x05;
-    cpu.h = 0xFE;
+        cpu.run(Duration::from_micros(10), false);
 
-    cpu.run(Duration::from_millis(10), false);
+        println!(
+            "Test: A = {}, M = {}, addressing mode absolute L",
+            vector.a, vector.m
+        );
 
-    assert_eq!(0x5F, cpu.a);
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_ind_l() {
-    // Without zero-page wrapping
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_INDL, true).expect("Failed to write to memory");
-    mem.send(1, 0x55, true).expect("Failed to write to memory");
-    mem.send(0x59, 0xAA, true).expect("Failed to write to memory");
-    mem.send(0x5A, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x1AA, 0xA6, true).expect("Failed to write to memory");
+    let mut address = 0u16;
+    let mut base_zp = 0u8;
+    let mut l = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x04;
-    cpu.l = 0x04;
+    for vector in TEST_MATRIX {
+        while base_zp.overflowing_add(l).0 < 2 || base_zp.overflowing_add(l).0 > 254 {
+            base_zp = rand::random();
+            l = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        while address < 256 || address > 2046 {
+            address = rand::random();
+        }
 
-    assert_eq!(0xAA, cpu.a);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    // With zero-page wrapping
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_INDL, true).expect("Failed to write to memory");
-    mem.send(1, 0xFE, true).expect("Failed to write to memory");
-    mem.send(2, 0xFF, true).expect("Failed to write to memory");
-    mem.send(3, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x1FF, 0xA6, true).expect("Failed to write to memory");
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_INDL, true)
+            .expect("Failed to write to memory");
+        mem.send(1, base_zp, true)
+            .expect("Failed to write to memory");
+        mem.send(base_zp.overflowing_add(l).0 as u16, addrl, true)
+            .expect("Failed to write to memory");
+        mem.send(
+            base_zp.overflowing_add(l).0.overflowing_add(1).0 as u16,
+            addrh,
+            true,
+        )
+        .expect("Failed to write to memory");
+        mem.send(address, vector.m, true)
+            .expect("Failed to write to memory");
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x04;
-    cpu.l = 0x04;
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.l = l;
+        cpu.set_carry(vector.c);
 
-    cpu.run(Duration::from_millis(10), false);
+        cpu.run(Duration::from_micros(10), true);
 
-    assert_eq!(0xAA, cpu.a);
+        println!(
+            "Test: A = {}, M = {}, addressing mode indirect L",
+            vector.a, vector.m
+        );
+
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_ind_h() {
-    // Without page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_INDH, true).expect("Failed to write to memory");
-    mem.send(1, 0x55, true).expect("Failed to write to memory");
-    mem.send(0x55, 0xF0, true).expect("Failed to write to memory");
-    mem.send(0x56, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x01F7, 0x02, true).expect("Failed to write to memory");
+    let mut address = 0u16;
+    let mut base_zp = 0u8;
+    let mut h = 0u8;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x02;
-    cpu.h = 0x07;
+    for vector in TEST_MATRIX {
+        while base_zp < 2 || base_zp > 254 {
+            base_zp = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        while address.overflowing_add(h as u16).0 < 256
+            || address.overflowing_add(h as u16).0 > 2046
+        {
+            address = rand::random();
+            h = rand::random();
+        }
 
-    assert_eq!(0x04, cpu.a);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    // With page boundary crossing
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_INDH, true).expect("Failed to write to memory");
-    mem.send(1, 0xAC, true).expect("Failed to write to memory");
-    mem.send(0xAC, 0xFE, true).expect("Failed to write to memory");
-    mem.send(0xAD, 0x01, true).expect("Failed to write to memory");
-    mem.send(0x0205, 0xA7, true).expect("Failed to write to memory");
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_INDH, true)
+            .expect("Failed to write to memory");
+        mem.send(1, base_zp, true)
+            .expect("Failed to write to memory");
+        mem.send(base_zp as u16, addrl, true)
+            .expect("Failed to write to memory");
+        mem.send(base_zp.overflowing_add(1).0 as u16, addrh, true)
+            .expect("Failed to write to memory");
+        mem.send(address.overflowing_add(h as u16).0, vector.m, true)
+            .expect("Failed to write to memory");
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x02;
-    cpu.h = 0x07;
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+        cpu.h = h;
 
-    cpu.run(Duration::from_millis(10), false);
+        cpu.run(Duration::from_micros(10), true);
 
-    assert_eq!(0xA9, cpu.a);
+        println!(
+            "Test: A = {}, M = {}, addressing mode indirect H",
+            vector.a, vector.m
+        );
 
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
 
 #[test]
 fn test_adc_cmb() {
-    let mut mem = TestMem::new(2048);
-    mem.send(0, OP_ADC | ADDR_CMB, true).expect("Failed to write to memory");
-    mem.send(0x0201, 0x12, true).expect("Failed to write to memory");
+    let mut address = 0u16;
 
-    let mut cpu = CPU::new(&mut mem);
-    cpu.a = 0x25;
-    cpu.l = 0x01;
-    cpu.h = 0x02;
+    for vector in TEST_MATRIX {
+        while address < 3 || address > 2047 {
+            address = rand::random();
+        }
 
-    cpu.run(Duration::from_millis(10), false);
+        let addrl = (address & 0xFF) as u8;
+        let addrh = ((address >> 8) & 0xFF) as u8;
 
-    assert_eq!(0x37, cpu.a);
+        let mut mem = TestMem::new(2048);
+        mem.send(0, OP_ADC | ADDR_CMB, true)
+            .expect("Failed to write to memory");
+        mem.send(address, vector.m, true)
+            .expect("Failed to write to memory");
+
+        let mut cpu = CPU::new(&mut mem);
+        cpu.a = vector.a;
+        cpu.set_carry(vector.c);
+        cpu.l = addrl;
+        cpu.h = addrh;
+
+        cpu.run(Duration::from_micros(10), true);
+
+        println!(
+            "Test: A = {}, M = {}, addressing mode Combined",
+            vector.a, vector.m
+        );
+
+        assert!(
+            cpu.a == vector.result,
+            "Wrong addition: expected {}, got {}",
+            vector.result,
+            cpu.a
+        );
+        assert!(
+            cpu.get_carry() == vector.expected_cout,
+            "Wrong carry: expected {}, got {}",
+            vector.expected_cout,
+            cpu.get_carry()
+        );
+
+        if let Some(expected_vout) = vector.expected_vout {
+            assert!(
+                cpu.get_overflow() == expected_vout,
+                "Wrong overflow: expected {}, got {}",
+                expected_vout,
+                cpu.get_overflow()
+            )
+        }
+    }
 }
