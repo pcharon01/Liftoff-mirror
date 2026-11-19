@@ -1,11 +1,11 @@
 #![warn(clippy::all, clippy::pedantic)]
-#![allow(clippy::redundant_field_names)]
+#![allow(clippy::redundant_field_names, clippy::similar_names)]
 
 use crate::*;
 
 mod adc;
-mod sbc;
 mod lda;
+mod sbc;
 mod sta;
 
 struct TestMem {
@@ -18,7 +18,7 @@ impl Peripheral for TestMem {
         Self: Sized,
     {
         Self {
-            contents: vec![0u8; usize::from(size)]
+            contents: vec![0u8; usize::from(size)],
         }
     }
 
@@ -26,7 +26,7 @@ impl Peripheral for TestMem {
         if write {
             self.contents[usize::from(address)] = data;
             Ok(data)
-        } else  if address == 0xFFFE ||address == 0xFFFF {
+        } else if address == 0xFFFE || address == 0xFFFF {
             Ok(0)
         } else {
             Ok(self.contents[usize::from(address)])

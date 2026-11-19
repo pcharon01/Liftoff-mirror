@@ -147,7 +147,7 @@ fn test_adc_imm() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -157,7 +157,7 @@ fn test_adc_abs() {
     let mut address = 0u16;
 
     for vector in TEST_MATRIX {
-        while address > 2047 || address < 3 {
+        while !(3..2047).contains(&address) {
             address = rand::random();
         }
 
@@ -202,7 +202,7 @@ fn test_adc_abs() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -220,7 +220,7 @@ fn test_adc_zp() {
         mem.send(0, OP_ADC | ADDR_ZP, true)
             .expect("Failed to write to memory");
         mem.send(1, zp, true).expect("Failed to write to memory");
-        mem.send(zp as u16, vector.m, true)
+        mem.send(u16::from(zp), vector.m, true)
             .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
@@ -253,7 +253,7 @@ fn test_adc_zp() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -273,7 +273,7 @@ fn test_adc_zpl() {
         mem.send(0, OP_ADC | ADDR_ZPL, true)
             .expect("Failed to write to memory");
         mem.send(1, zp, true).expect("Failed to write to memory");
-        mem.send(l.overflowing_add(zp).0 as u16, vector.m, true)
+        mem.send(u16::from(l.overflowing_add(zp).0), vector.m, true)
             .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
@@ -307,7 +307,7 @@ fn test_adc_zpl() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -318,8 +318,7 @@ fn test_adc_abs_l() {
     let mut l = 0u8;
 
     for vector in TEST_MATRIX {
-        while address.overflowing_add(l as u16).0 < 3 || address.overflowing_add(l as u16).0 > 2047
-        {
+        while !(3..2047).contains(&address.overflowing_add(u16::from(l)).0) {
             address = rand::random();
             l = rand::random();
         }
@@ -332,7 +331,7 @@ fn test_adc_abs_l() {
             .expect("Failed to write to memory");
         mem.send(1, addrl, true).expect("Failed to write to memory");
         mem.send(2, addrh, true).expect("Failed to write to memory");
-        mem.send(address.overflowing_add(l as u16).0, vector.m, true)
+        mem.send(address.overflowing_add(u16::from(l)).0, vector.m, true)
             .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
@@ -366,7 +365,7 @@ fn test_adc_abs_l() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -377,8 +376,7 @@ fn test_adc_abs_h() {
     let mut h = 0u8;
 
     for vector in TEST_MATRIX {
-        while address.overflowing_add(h as u16).0 < 3 || address.overflowing_add(h as u16).0 > 2047
-        {
+        while !(3..2047).contains(&address.overflowing_add(u16::from(h)).0) {
             address = rand::random();
             h = rand::random();
         }
@@ -391,7 +389,7 @@ fn test_adc_abs_h() {
             .expect("Failed to write to memory");
         mem.send(1, addrl, true).expect("Failed to write to memory");
         mem.send(2, addrh, true).expect("Failed to write to memory");
-        mem.send(address.overflowing_add(h as u16).0, vector.m, true)
+        mem.send(address.overflowing_add(u16::from(h)).0, vector.m, true)
             .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
@@ -425,7 +423,7 @@ fn test_adc_abs_h() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -442,7 +440,7 @@ fn test_adc_ind_l() {
             l = rand::random();
         }
 
-        while address < 256 || address > 2046 {
+        while !(256..2046).contains(&address) {
             address = rand::random();
         }
 
@@ -454,10 +452,10 @@ fn test_adc_ind_l() {
             .expect("Failed to write to memory");
         mem.send(1, base_zp, true)
             .expect("Failed to write to memory");
-        mem.send(base_zp.overflowing_add(l).0 as u16, addrl, true)
+        mem.send(u16::from(base_zp.overflowing_add(l).0), addrl, true)
             .expect("Failed to write to memory");
         mem.send(
-            base_zp.overflowing_add(l).0.overflowing_add(1).0 as u16,
+            u16::from(base_zp.overflowing_add(l).0.overflowing_add(1).0),
             addrh,
             true,
         )
@@ -496,7 +494,7 @@ fn test_adc_ind_l() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -508,12 +506,13 @@ fn test_adc_ind_h() {
     let mut h = 0u8;
 
     for vector in TEST_MATRIX {
-        while base_zp < 2 || base_zp > 254 {
+        while !(2..254).contains(&base_zp) {
+            //} < 2 || base_zp > 254 {
             base_zp = rand::random();
         }
 
-        while address.overflowing_add(h as u16).0 < 256
-            || address.overflowing_add(h as u16).0 > 2046
+        while address.overflowing_add(u16::from(h)).0 < 256
+            || address.overflowing_add(u16::from(h)).0 > 2046
         {
             address = rand::random();
             h = rand::random();
@@ -527,11 +526,11 @@ fn test_adc_ind_h() {
             .expect("Failed to write to memory");
         mem.send(1, base_zp, true)
             .expect("Failed to write to memory");
-        mem.send(base_zp as u16, addrl, true)
+        mem.send(u16::from(base_zp), addrl, true)
             .expect("Failed to write to memory");
-        mem.send(base_zp.overflowing_add(1).0 as u16, addrh, true)
+        mem.send(u16::from(base_zp.overflowing_add(1).0), addrh, true)
             .expect("Failed to write to memory");
-        mem.send(address.overflowing_add(h as u16).0, vector.m, true)
+        mem.send(address.overflowing_add(u16::from(h)).0, vector.m, true)
             .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
@@ -565,7 +564,7 @@ fn test_adc_ind_h() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }
@@ -575,7 +574,7 @@ fn test_adc_cmb() {
     let mut address = 0u16;
 
     for vector in TEST_MATRIX {
-        while address < 3 || address > 2047 {
+        while !(3..2047).contains(&address) {
             address = rand::random();
         }
 
@@ -620,7 +619,7 @@ fn test_adc_cmb() {
                 "Wrong overflow: expected {}, got {}",
                 expected_vout,
                 cpu.get_overflow()
-            )
+            );
         }
     }
 }

@@ -40,24 +40,24 @@ pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> 
             HashMap::from([
                 (AddressingMode::Immediate, cpu::OP_AND | cpu::ADDR_IMM),
                 (AddressingMode::Absolute, cpu::OP_AND | cpu::ADDR_ABS),
-                (AddressingMode::ZeroPage, cpu::OP_AND | cpu::ADDR_ZP)
-            ])
+                (AddressingMode::ZeroPage, cpu::OP_AND | cpu::ADDR_ZP),
+            ]),
         ),
         (
             String::from("ora"),
             HashMap::from([
                 (AddressingMode::Immediate, cpu::OP_ORA | cpu::ADDR_IMM),
                 (AddressingMode::Absolute, cpu::OP_ORA | cpu::ADDR_ABS),
-                (AddressingMode::ZeroPage, cpu::OP_ORA | cpu::ADDR_ZP)
-            ])
+                (AddressingMode::ZeroPage, cpu::OP_ORA | cpu::ADDR_ZP),
+            ]),
         ),
         (
             String::from("eor"),
             HashMap::from([
                 (AddressingMode::Immediate, cpu::OP_EOR | cpu::ADDR_ABS),
                 (AddressingMode::Absolute, cpu::OP_EOR | cpu::ADDR_ABS),
-                (AddressingMode::ZeroPage, cpu::OP_EOR | cpu::ADDR_ZP)
-            ])
+                (AddressingMode::ZeroPage, cpu::OP_EOR | cpu::ADDR_ZP),
+            ]),
         ),
         (
             String::from("clc"),

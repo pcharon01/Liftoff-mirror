@@ -250,7 +250,7 @@ impl<'c> CPU<'c> {
                 self.set_zero(z);
 
                 result
-            },
+            }
             0x01 => {
                 let (mut result, mut cr) = op_a.overflowing_sub(op_b);
 
@@ -272,7 +272,7 @@ impl<'c> CPU<'c> {
             0x02 => op_a & op_b,
             0x03 => op_a | op_b,
             0x04 => op_a ^ op_b,
-            _ => 0
+            _ => 0,
         }
     }
 
@@ -529,7 +529,8 @@ impl<'c> CPU<'c> {
             CPUState::AbsoluteL4 => {
                 match self.ir & 0xF0 {
                     0..OP_EOR => {
-                        self.dl = self.memory
+                        self.dl = self
+                            .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
@@ -594,7 +595,8 @@ impl<'c> CPU<'c> {
             CPUState::AbsoluteH5 => {
                 match self.ir & 0xF0 {
                     0..OP_EOR => {
-                        self.dl = self.memory
+                        self.dl = self
+                            .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
@@ -651,7 +653,8 @@ impl<'c> CPU<'c> {
             CPUState::IndirectL5 => {
                 match self.ir & 0xF0 {
                     0..OP_EOR => {
-                        self.dl = self.memory
+                        self.dl = self
+                            .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
@@ -714,7 +717,8 @@ impl<'c> CPU<'c> {
             CPUState::IndirectH5 => {
                 match self.ir & 0xF0 {
                     0..OP_EOR => {
-                        self.dl = self.memory
+                        self.dl = self
+                            .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
@@ -745,7 +749,8 @@ impl<'c> CPU<'c> {
             CPUState::Combined => {
                 match self.ir & 0xF0 {
                     0..OP_EOR => {
-                        self.dl = self.memory
+                        self.dl = self
+                            .memory
                             .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
                             .unwrap();
 

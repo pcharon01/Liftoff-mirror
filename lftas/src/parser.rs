@@ -1,5 +1,5 @@
 #![warn(clippy::all, clippy::pedantic)]
-#![allow(clippy::redundant_field_names)]
+#![allow(clippy::redundant_field_names, clippy::similar_names)]
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -360,8 +360,8 @@ impl<'p> Parser<'p> {
 mod tests {
     use super::*;
 
-    fn compile(code: String, mut output: &mut Vec<u8>) -> Result<(), String> {
-        let mut p = Parser::new(&code, &mut output, false);
+    fn compile(code: &str, mut output: &mut Vec<u8>) -> Result<(), String> {
+        let mut p = Parser::new(code, &mut output, false);
         p.parse()
     }
 
@@ -369,7 +369,7 @@ mod tests {
     fn test_adc() {
         let mut output: Vec<u8> = Vec::new();
 
-        assert_eq!(compile(String::from("adc #5\n"), &mut output), Ok(()));
+        assert_eq!(compile("adc #5\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_ADC | cpu::ADDR_IMM, 0x05]);
     }
 
@@ -377,51 +377,39 @@ mod tests {
     fn test_lda() {
         let mut output: Vec<u8> = Vec::new();
 
-        assert_eq!(compile(String::from("lda #h7\n"), &mut output), Ok(()));
+        assert_eq!(compile("lda #h7\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_IMM, 0x07]);
         output.clear();
 
-        assert_eq!(compile(String::from("lda $h25\n"), &mut output), Ok(()));
+        assert_eq!(compile("lda $h25\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_ZP, 0x25]);
         output.clear();
 
-        assert_eq!(compile(String::from("lda $h795\n"), &mut output), Ok(()));
+        assert_eq!(compile("lda $h795\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_ABS, 0x95, 0x07]);
         output.clear();
 
-        assert_eq!(compile(String::from("lda L, $hd0\n"), &mut output), Ok(()));
+        assert_eq!(compile("lda L, $hd0\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_ZPL, 0xD0]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("lda L, $h0585\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("lda L, $h0585\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_ABSL, 0x85, 0x05]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("lda H, $h0600\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("lda H, $h0600\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_ABSH, 0x00, 0x06]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("lda (L, $h66)\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("lda (L, $h66)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_INDL, 0x66]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("lda H, ($h15)\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("lda H, ($h15)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_INDH, 0x15]);
         output.clear();
 
-        assert_eq!(compile(String::from("lda (HL)\n"), &mut output), Ok(()));
+        assert_eq!(compile("lda (HL)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_LDA | cpu::ADDR_CMB]);
     }
 
@@ -429,47 +417,35 @@ mod tests {
     fn test_sta() {
         let mut output: Vec<u8> = Vec::new();
 
-        assert_eq!(compile(String::from("sta $h25\n"), &mut output), Ok(()));
+        assert_eq!(compile("sta $h25\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_ZP, 0x25]);
         output.clear();
 
-        assert_eq!(compile(String::from("sta $h795\n"), &mut output), Ok(()));
+        assert_eq!(compile("sta $h795\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_ABS, 0x95, 0x07]);
         output.clear();
 
-        assert_eq!(compile(String::from("sta L, $hd0\n"), &mut output), Ok(()));
+        assert_eq!(compile("sta L, $hd0\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_ZPL, 0xD0]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("sta L, $h0585\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("sta L, $h0585\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_ABSL, 0x85, 0x05]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("sta H, $h0600\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("sta H, $h0600\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_ABSH, 0x00, 0x06]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("sta (L, $h66)\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("sta (L, $h66)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_INDL, 0x66]);
         output.clear();
 
-        assert_eq!(
-            compile(String::from("sta H, ($h15)\n"), &mut output),
-            Ok(())
-        );
+        assert_eq!(compile("sta H, ($h15)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_INDH, 0x15]);
         output.clear();
 
-        assert_eq!(compile(String::from("sta (HL)\n"), &mut output), Ok(()));
+        assert_eq!(compile("sta (HL)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_CMB]);
     }
 }
