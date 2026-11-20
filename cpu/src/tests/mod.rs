@@ -4,6 +4,7 @@
 use crate::*;
 
 mod adc;
+mod and;
 mod lda;
 mod sbc;
 mod sta;
