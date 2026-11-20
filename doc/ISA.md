@@ -139,8 +139,8 @@ values of the H and L register. The instruction also fits on a single byte.
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 |  0-  |      | ADC IMM | ADC ABS | ADC ZP | ADC ZPL | ADC ABSL | ADC ABSH | ADC INDL | ADC INDH | ADC CMB |
 |  1-  |      | SBC IMM | SBC ABS | SBC ZP | SBC ZPL | SBC ABSL | SBC ABSH | SBC INDL | SBC INDH | SBC CMB |
-|  2-  |      | AND IMM | AND ABS | AND ZP | AND ZPL | AND ABSL | AND ABSH | AND INDL | AND INDH | AND CMB
-|  3-  |
+|  2-  |      | AND IMM | AND ABS | AND ZP | AND ZPL | AND ABSL | AND ABSH | AND INDL | AND INDH | AND CMB |
+|  3-  |      | ORA IMM | ORA ABS | ORA ZP | ORA ZPL | ORA ABSL | ORA ABSH | ORA INDL | ORA INDH | ORA CMB |
 |  4-  |
 |  5-  |
 |  6-  |
