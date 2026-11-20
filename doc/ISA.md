@@ -138,12 +138,12 @@ values of the H and L register. The instruction also fits on a single byte.
 |      |  -0  |  -1  |  -2  |  -3  |  -4  |  -5  |  -6  |  -7  |  -8  |  -9  |  -A  |  -B  |  -C  |  -D  |  -E  |  -F  |
 | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
 |  0-  |      | ADC IMM | ADC ABS | ADC ZP | ADC ZPL | ADC ABSL | ADC ABSH | ADC INDL | ADC INDH | ADC CMB |
-|  1-  |      | SBC IMM | SBC ABS | SBC ZP | SBC ZPL | SBC ABSL | SBC ABSH | SBC INDL | SBC INDH | SBC CMB |
-|  2-  |      | AND IMM | AND ABS | AND ZP | AND ZPL | AND ABSL | AND ABSH | AND INDL | AND INDH | AND CMB |
-|  3-  |      | ORA IMM | ORA ABS | ORA ZP | ORA ZPL | ORA ABSL | ORA ABSH | ORA INDL | ORA INDH | ORA CMB |
-|  4-  |      | EOR IMM | EOR ABS | EOR ZP | EOR ZPL | AOR ABSL | EOR ABSH | EOR INDL | EOR INDH | EOR CMB |
-|  5-  |
-|  6-  |
+|  1-  | TLA  | SBC IMM | SBC ABS | SBC ZP | SBC ZPL | SBC ABSL | SBC ABSH | SBC INDL | SBC INDH | SBC CMB |
+|  2-  | THA  | AND IMM | AND ABS | AND ZP | AND ZPL | AND ABSL | AND ABSH | AND INDL | AND INDH | AND CMB |
+|  3-  | TAL  | ORA IMM | ORA ABS | ORA ZP | ORA ZPL | ORA ABSL | ORA ABSH | ORA INDL | ORA INDH | ORA CMB |
+|  4-  | TAH  | EOR IMM | EOR ABS | EOR ZP | EOR ZPL | AOR ABSL | EOR ABSH | EOR INDL | EOR INDH | EOR CMB |
+|  5-  | CLC  |
+|  6-  | CLV  |
 |  7-  |
 |  8-  |      |      | STA ABS | STA ZP | STA ZPL | STA ABSL | STA ABSH | STA INDL | STA INDH | STA CMB |
 |  9-  |

@@ -6,10 +6,12 @@ use crate::*;
 mod adc;
 mod and;
 mod eor;
+mod flags;
 mod lda;
 mod ora;
 mod sbc;
 mod sta;
+mod transfers;
 
 struct TestMem {
     pub contents: Vec<u8>,
