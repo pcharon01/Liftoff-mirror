@@ -132,3 +132,24 @@ into the register A the contents of the resulting address `$h2402`.
 
 In this addressing mode, the operand address is formed by concatenating the
 values of the H and L register. The instruction also fits on a single byte.
+
+## Instructions matrix
+
+|      |  -0  |  -1  |  -2  |  -3  |  -4  |  -5  |  -6  |  -7  |  -8  |  -9  |  -A  |  -B  |  -C  |  -D  |  -E  |  -F  |
+| :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :--: |
+|  0-  |      | ADC IMM | ADC ABS | ADC ZP | ADC ZPL | ADC ABSL | ADC ABSH | ADC INDL | ADC INDH | ADC CMB |
+|  1-  |      | SBC IMM | SBC ABS | SBC ZP | SBC ZPL | SBC ABSL | SBC ABSH | SBC INDL | SBC INDH | SBC CMB |
+|  2-  |      | AND IMM | AND ABS | AND ZP | AND ZPL | AND ABSL | AND ABSH | AND INDL | AND INDH | AND CMB
+|  3-  |
+|  4-  |
+|  5-  |
+|  6-  |
+|  7-  |
+|  8-  |
+|  9-  |
+|  A-  |
+|  B-  |
+|  C-  |
+|  D-  |
+|  E-  |
+|  F-  |
