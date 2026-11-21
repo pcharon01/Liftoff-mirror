@@ -11,6 +11,7 @@ mod tests;
 pub mod peripheral;
 use crate::peripheral::Peripheral;
 
+pub const ADDR_IMPL: u8 = 0x00;
 pub const ADDR_IMM: u8 = 0x01;
 pub const ADDR_ABS: u8 = 0x02;
 pub const ADDR_ZP: u8 = 0x03;
@@ -303,16 +304,16 @@ impl<'c> CPU<'c> {
                 self.pc_inc();
 
                 match self.ir & 0x0F {
-                    0 => CPUState::Implied,
-                    1 => CPUState::Immediate,
-                    2 => CPUState::Absolute,
-                    3 => CPUState::ZeroPage,
-                    4 => CPUState::ZeroPageL,
-                    5 => CPUState::AbsoluteL,
-                    6 => CPUState::AbsoluteH,
-                    7 => CPUState::IndirectL,
-                    8 => CPUState::IndirectH,
-                    9 => CPUState::Combined,
+                    ADDR_IMPL => CPUState::Implied,
+                    ADDR_IMM  => CPUState::Immediate,
+                    ADDR_ABS  => CPUState::Absolute,
+                    ADDR_ZP   => CPUState::ZeroPage,
+                    ADDR_ZPL  => CPUState::ZeroPageL,
+                    ADDR_ABSL => CPUState::AbsoluteL,
+                    ADDR_ABSH => CPUState::AbsoluteH,
+                    ADDR_INDL => CPUState::IndirectL,
+                    ADDR_INDH => CPUState::IndirectH,
+                    ADDR_CMB  => CPUState::Combined,
                     _ => CPUState::End,
                 }
             }
