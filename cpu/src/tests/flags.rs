@@ -3,7 +3,8 @@ use super::*;
 #[test]
 fn test_clc() {
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_CLC, true).expect("Failed to write to memory");
+    mem.send(0, OP_CLC, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.set_carry(true);
@@ -16,7 +17,8 @@ fn test_clc() {
 #[test]
 fn test_clv() {
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_CLV, true).expect("Failed to write to memory");
+    mem.send(0, OP_CLV, true)
+        .expect("Failed to write to memory");
     let mut cpu = CPU::new(&mut mem);
     cpu.set_overflow(true);
 

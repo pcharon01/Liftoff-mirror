@@ -261,8 +261,10 @@ fn test_and_cmb() {
     let addrh = ((address >> 8) & 0xFF) as u8;
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_AND | ADDR_CMB, true).expect("Failed to write to memory");
-    mem.send(address, 0xF7, true).expect("Failed to write to memory");
+    mem.send(0, OP_AND | ADDR_CMB, true)
+        .expect("Failed to write to memory");
+    mem.send(address, 0xF7, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.a = 0xCF;

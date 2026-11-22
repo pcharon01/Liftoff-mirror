@@ -14,7 +14,12 @@ fn test_eor_imm() {
     cpu.run(Duration::from_micros(10), false);
 
     println!("Test: EOR immediate");
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -43,7 +48,12 @@ fn test_eor_abs() {
 
     println!("Test: EOR absolute");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -68,7 +78,12 @@ fn test_eor_zp() {
 
     println!("Test: EOR zeropage");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -96,7 +111,12 @@ fn test_eor_zpl() {
 
     println!("Test: EOR zeropage L");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -128,7 +148,12 @@ fn test_eor_abs_l() {
 
     println!("Test: EOR absolute L");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -160,7 +185,12 @@ fn test_eor_abs_h() {
 
     println!("Test: EOR absolute h");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -205,7 +235,12 @@ fn test_eor_ind_l() {
 
     println!("Test: EOR indirect l");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -246,7 +281,12 @@ fn test_eor_ind_h() {
 
     println!("Test: EOR indirect H");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }
 
 #[test]
@@ -261,8 +301,10 @@ fn test_eor_cmb() {
     let addrh = ((address >> 8) & 0xFF) as u8;
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_EOR | ADDR_CMB, true).expect("Failed to write to memory");
-    mem.send(address, 0xFF, true).expect("Failed to write to memory");
+    mem.send(0, OP_EOR | ADDR_CMB, true)
+        .expect("Failed to write to memory");
+    mem.send(address, 0xFF, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.a = 0xAF;
@@ -273,5 +315,10 @@ fn test_eor_cmb() {
 
     println!("Test: EOR combined");
 
-    assert!(cpu.a == 0x50, "Expected 0x{:02X}, got 0x{:02X}", 0x50, cpu.a);
+    assert!(
+        cpu.a == 0x50,
+        "Expected 0x{:02X}, got 0x{:02X}",
+        0x50,
+        cpu.a
+    );
 }

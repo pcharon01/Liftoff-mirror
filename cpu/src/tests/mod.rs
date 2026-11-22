@@ -8,9 +8,13 @@ mod and;
 mod eor;
 mod flags;
 mod lda;
+mod ldh;
+mod ldl;
 mod ora;
 mod sbc;
 mod sta;
+mod sth;
+mod stl;
 mod transfers;
 
 struct TestMem {

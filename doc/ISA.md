@@ -146,10 +146,10 @@ values of the H and L register. The instruction also fits on a single byte.
 |  6-  | CLV  |
 |  7-  |
 |  8-  |      |      | STA ABS | STA ZP | STA ZPL | STA ABSL | STA ABSH | STA INDL | STA INDH | STA CMB |
-|  9-  |
-|  A-  |
+|  9-  |      |      | STH ABS | STH ZP | STH ZPL |      |      |      |      |      | 
+|  A-  |      |      | STL ABS | STL ZP |      |      |      |      |      |      | STL ZPH
 |  B-  |
 |  C-  |      |      | LDA ABS | LDA ZP | LDA ZPL | LDA ABSL | LDA ABSH | LDA INDL | LDA INDH | LDA CMB |
-|  D-  |
-|  E-  |
+|  D-  |      | LDH IMM | LDH ABS | LDH ZP | LDH ZPL | LDH ABSL |      |      |      | LDH CMB |
+|  E-  |      | LDL IMM | LDL ABS | LDL ZP |      |      | LDL ABSH |      |      | LDL CMB | LDL ZPH |
 |  F-  |

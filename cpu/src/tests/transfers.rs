@@ -5,7 +5,8 @@ fn test_tah() {
     let a = rand::random();
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_TAH, true).expect("Failed to write to memory");
+    mem.send(0, OP_TAH, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.a = a;
@@ -20,7 +21,8 @@ fn test_tal() {
     let a = rand::random();
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_TAL, true).expect("Failed to write to memory");
+    mem.send(0, OP_TAL, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.a = a;
@@ -35,7 +37,8 @@ fn test_tla() {
     let l = rand::random();
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_TLA, true).expect("Failed to write to memory");
+    mem.send(0, OP_TLA, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.l = l;
@@ -50,7 +53,8 @@ fn test_tha() {
     let h = rand::random();
 
     let mut mem = TestMem::new(2048);
-    mem.send(0, OP_THA, true).expect("Failed to write to memory");
+    mem.send(0, OP_THA, true)
+        .expect("Failed to write to memory");
 
     let mut cpu = CPU::new(&mut mem);
     cpu.h = h;
