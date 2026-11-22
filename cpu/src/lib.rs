@@ -278,9 +278,30 @@ impl<'c> CPU<'c> {
 
                 result
             }
-            0x02 => op_a & op_b,
-            0x03 => op_a | op_b,
-            0x04 => op_a ^ op_b,
+            0x02 => {
+                let result = op_a & op_b;
+
+                self.set_neg(result & 0x80 > 0);
+                self.set_zero(result == 0);
+
+                result
+            }
+            0x03 => {
+                let result = op_a | op_b;
+
+                self.set_neg(result & 0x80 > 0);
+                self.set_zero(result == 0);
+
+                result
+            },
+            0x04 => {
+                let result = op_a ^ op_b;
+
+                self.set_neg(result & 0x80 > 0);
+                self.set_zero(result == 0);
+
+                result
+            },
             _ => 0,
         }
     }

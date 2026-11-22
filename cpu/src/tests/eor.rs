@@ -20,6 +20,9 @@ fn test_eor_imm() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -54,6 +57,9 @@ fn test_eor_abs() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -84,6 +90,9 @@ fn test_eor_zp() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -117,6 +126,9 @@ fn test_eor_zpl() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -154,6 +166,9 @@ fn test_eor_abs_l() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -191,6 +206,9 @@ fn test_eor_abs_h() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -241,6 +259,9 @@ fn test_eor_ind_l() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -287,6 +308,9 @@ fn test_eor_ind_h() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -321,4 +345,7 @@ fn test_eor_cmb() {
         0x50,
         cpu.a
     );
+
+    assert!(!cpu.get_neg());
+    assert!(!cpu.get_zero());
 }

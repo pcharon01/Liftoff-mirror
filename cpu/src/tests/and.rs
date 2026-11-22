@@ -15,6 +15,8 @@ fn test_and_imm() {
 
     println!("Test: AND immediate");
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -44,6 +46,8 @@ fn test_and_abs() {
     println!("Test: AND absolute");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -69,6 +73,8 @@ fn test_and_zp() {
     println!("Test: AND zeropage");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -97,6 +103,8 @@ fn test_and_zpl() {
     println!("Test: AND zeropage L");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -129,6 +137,8 @@ fn test_and_abs_l() {
     println!("Test: AND absolute L");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -161,6 +171,8 @@ fn test_and_abs_h() {
     println!("Test: AND absolute h");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -206,6 +218,8 @@ fn test_and_ind_l() {
     println!("Test: AND indirect l");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -247,6 +261,8 @@ fn test_and_ind_h() {
     println!("Test: AND indirect H");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
 
 #[test]
@@ -276,4 +292,6 @@ fn test_and_cmb() {
     println!("Test: AND combined");
 
     assert!(cpu.a == 0xC7);
+    assert!(cpu.get_neg());
+    assert!(!cpu.get_zero());
 }
