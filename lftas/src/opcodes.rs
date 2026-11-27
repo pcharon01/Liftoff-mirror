@@ -123,6 +123,6 @@ pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> 
                 (AddressingMode::IndirectL, cpu::OP_CMP | cpu::ADDR_INDL),
                 (AddressingMode::Combined, cpu::OP_CMP | cpu::ADDR_CMB),
             ]),
-        )
+        ),
     ])
 }
