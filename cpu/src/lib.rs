@@ -303,7 +303,7 @@ impl<'c> CPU<'c> {
                 self.set_zero(result == 0);
 
                 result
-            },
+            }
             0x04 => {
                 let result = op_a ^ op_b;
 
@@ -311,7 +311,7 @@ impl<'c> CPU<'c> {
                 self.set_zero(result == 0);
 
                 result
-            },
+            }
             _ => 0,
         }
     }
@@ -431,83 +431,6 @@ impl<'c> CPU<'c> {
 
                 CPUState::ZeroPage2
             }
-            CPUState::ZeroPage2 => {
-                match self.ir & 0xF0 {
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDH => {
-                        self.h = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.h & 0x80 > 0);
-                        self.set_zero(self.h == 0);
-                    }
-                    OP_LDL => {
-                        self.l = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.l & 0x80 > 0);
-                        self.set_zero(self.l == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_STH => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.h,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_STL => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.l,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
-            }
             CPUState::ZeroPageL => {
                 self.addrl = self
                     .memory
@@ -522,48 +445,6 @@ impl<'c> CPU<'c> {
 
                 CPUState::ZeroPageL3
             }
-            CPUState::ZeroPageL3 => {
-                match self.ir & 0xF0 {
-                    OP_LDA => {
-                        self.a = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDH => {
-                        self.h = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
-
-                        self.set_neg(self.h & 0x80 > 0);
-                        self.set_zero(self.h == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(u16::from(self.addrl), self.a, true)
-                            .unwrap();
-                    }
-                    OP_STH => {
-                        self.memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.h,
-                                true
-                            )
-                            .unwrap();
-                    }
-                    OP_CMP => {
-                        self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    0..=OP_EOR => {
-                        self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
-            }
             CPUState::ZeroPageH => {
                 self.addrl = self
                     .memory
@@ -577,24 +458,6 @@ impl<'c> CPU<'c> {
                 self.addrl = self.addrl.overflowing_add(self.h).0;
 
                 CPUState::ZeroPageH3
-            }
-            CPUState::ZeroPageH3 => {
-                match self.ir & 0xF0 {
-                    OP_LDL => {
-                        self.l = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
-
-                        self.set_neg(self.l & 0x80 > 0);
-                        self.set_zero(self.l == 0);
-                    }
-                    OP_STL => {
-                        self.memory
-                            .send(u16::from(self.addrl), self.l, true)
-                            .unwrap();
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
             }
             CPUState::Absolute => {
                 self.addrl = self
@@ -613,83 +476,6 @@ impl<'c> CPU<'c> {
                 self.pc_inc();
 
                 CPUState::Absolute3
-            }
-            CPUState::Absolute3 => {
-                match self.ir & 0xF0 {
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDH => {
-                        self.h = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.h & 0x80 > 0);
-                        self.set_zero(self.h == 0);
-                    }
-                    OP_LDL => {
-                        self.l = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.l & 0x80 > 0);
-                        self.set_zero(self.l == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_STH => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.h,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_STL => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.l,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, true);
-                    }
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
             }
             CPUState::AbsoluteL => {
                 self.addrl = self
@@ -720,56 +506,6 @@ impl<'c> CPU<'c> {
                 self.addrh = self.addrh.overflowing_add(1).0;
 
                 CPUState::AbsoluteL4
-            }
-            CPUState::AbsoluteL4 => {
-                match self.ir & 0xF0 {
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDH => {
-                        self.h = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.h & 0x80 > 0);
-                        self.set_zero(self.h == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
             }
             CPUState::AbsoluteH => {
                 self.addrl = self
@@ -804,56 +540,6 @@ impl<'c> CPU<'c> {
 
                 CPUState::AbsoluteH5
             }
-            CPUState::AbsoluteH5 => {
-                match self.ir & 0xF0 {
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDL => {
-                        self.l = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.l & 0x80 > 0);
-                        self.set_zero(self.l == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    _ => {}
-                }
-
-                CPUState::Fetch
-            }
             CPUState::IndirectL => {
                 self.dl = self
                     .memory
@@ -878,46 +564,6 @@ impl<'c> CPU<'c> {
                 self.addrh = self.memory.send(u16::from(self.dl), 0, false).unwrap();
 
                 CPUState::IndirectL5
-            }
-            CPUState::IndirectL5 => {
-                match self.ir & 0xF0 {
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    _ => {}
-                }
-                CPUState::Fetch
             }
             CPUState::IndirectH => {
                 self.dl = self
@@ -951,102 +597,87 @@ impl<'c> CPU<'c> {
 
                 CPUState::IndirectH5
             }
-            CPUState::IndirectH5 => {
-                match self.ir & 0xF0 {
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(
-                                u16::from(self.addrh) << 8 | u16::from(self.addrl),
-                                self.a,
-                                true,
-                            )
-                            .unwrap();
-                    }
-                    _ => {}
-                }
+            CPUState::Absolute3
+            | CPUState::ZeroPage2
+            | CPUState::ZeroPageL3
+            | CPUState::ZeroPageH3
+            | CPUState::AbsoluteL4
+            | CPUState::AbsoluteH5
+            | CPUState::IndirectL5
+            | CPUState::IndirectH5 => {
+                self.execute_a(self.ir, self.addrl, self.addrh);
                 CPUState::Fetch
             }
             CPUState::Combined => {
-                match self.ir & 0xF0 {
-                    0..=OP_EOR => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
-                            .unwrap();
-
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
-                    }
-                    OP_CMP => {
-                        self.dl = self
-                            .memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
-                            .unwrap();
-
-                        self.alu(self.a, self.dl, 0x01, false);
-                    }
-                    OP_LDA => {
-                        self.a = self
-                            .memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.a & 0x80 > 0);
-                        self.set_zero(self.a == 0);
-                    }
-                    OP_LDH => {
-                        self.h = self
-                            .memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.h & 0x80 > 0);
-                        self.set_zero(self.h == 0);
-                    }
-                    OP_LDL => {
-                        self.l = self
-                            .memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
-                            .unwrap();
-
-                        self.set_neg(self.l & 0x80 > 0);
-                        self.set_zero(self.l == 0);
-                    }
-                    OP_STA => {
-                        self.memory
-                            .send(u16::from(self.h) << 8 | u16::from(self.l), self.a, true)
-                            .unwrap();
-                    }
-                    _ => {}
-                }
+                self.execute_a(self.ir, self.l, self.h);
 
                 CPUState::Fetch
             }
             _ => CPUState::End,
+        }
+    }
+
+    fn execute_a(&mut self, ir: u8, l: u8, h: u8) {
+        match ir & 0xF0 {
+            0..=OP_EOR => {
+                self.dl = self
+                    .memory
+                    .send(u16::from(h) << 8 | u16::from(l), 0, false)
+                    .unwrap();
+
+                self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+            }
+            OP_CMP => {
+                self.dl = self
+                    .memory
+                    .send(u16::from(h) << 8 | u16::from(l), 0, false)
+                    .unwrap();
+
+                self.alu(self.a, self.dl, 0x01, false);
+            }
+            OP_LDA => {
+                self.a = self
+                    .memory
+                    .send(u16::from(h) << 8 | u16::from(l), 0, false)
+                    .unwrap();
+
+                self.set_neg(self.a & 0x80 > 0);
+                self.set_zero(self.a == 0);
+            }
+            OP_LDH => {
+                self.h = self
+                    .memory
+                    .send(u16::from(h) << 8 | u16::from(l), 0, false)
+                    .unwrap();
+
+                self.set_neg(self.h & 0x80 > 0);
+                self.set_zero(self.h == 0);
+            }
+            OP_LDL => {
+                self.l = self
+                    .memory
+                    .send(u16::from(h) << 8 | u16::from(l), 0, false)
+                    .unwrap();
+
+                self.set_neg(self.l & 0x80 > 0);
+                self.set_zero(self.l == 0);
+            }
+            OP_STA => {
+                self.memory
+                    .send(u16::from(h) << 8 | u16::from(l), self.a, true)
+                    .unwrap();
+            }
+            OP_STH => {
+                self.memory
+                    .send(u16::from(h) << 8 | u16::from(l), self.h, true)
+                    .unwrap();
+            }
+            OP_STL => {
+                self.memory
+                    .send(u16::from(h) << 8 | u16::from(l), self.l, true)
+                    .unwrap();
+            }
+            _ => {}
         }
     }
 
