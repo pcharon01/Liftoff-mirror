@@ -5,7 +5,7 @@ struct AdditionTestVector {
     a: u8,
     expected_cout: bool,
     expected_nout: bool,
-    expected_zout: bool
+    expected_zout: bool,
 }
 
 const TEST_MATRIX: [AdditionTestVector; 9] = [
@@ -14,64 +14,64 @@ const TEST_MATRIX: [AdditionTestVector; 9] = [
         m: 0,
         expected_cout: false,
         expected_nout: false,
-        expected_zout: true
+        expected_zout: true,
     },
     AdditionTestVector {
         a: 1,
         m: 0,
         expected_cout: false,
         expected_nout: false,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 0,
         m: 1,
         expected_cout: true,
         expected_nout: true,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 235,
         m: 235,
         expected_cout: false,
         expected_nout: false,
-        expected_zout: true
+        expected_zout: true,
     },
     AdditionTestVector {
         a: 254,
         m: 186,
         expected_cout: false,
         expected_nout: false,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 186,
         m: 254,
         expected_cout: true,
         expected_nout: true,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 255,
         m: 0,
         expected_cout: false,
         expected_nout: true,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 0,
         m: 255,
         expected_cout: true,
         expected_nout: false,
-        expected_zout: false
+        expected_zout: false,
     },
     AdditionTestVector {
         a: 255,
         m: 255,
         expected_cout: false,
         expected_nout: false,
-        expected_zout: true
-    }
+        expected_zout: true,
+    },
 ];
 
 #[test]
@@ -81,7 +81,8 @@ fn test_cmp_imm() {
 
         mem.send(0, OP_CMP | ADDR_IMM, true)
             .expect("Failed to write to memory");
-        mem.send(1, vector.m, true).expect("Failed to write to memory");
+        mem.send(1, vector.m, true)
+            .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
         cpu.a = vector.a;
@@ -288,7 +289,8 @@ fn test_cmp_ind_l() {
         let mut mem = TestMem::new(2048);
         mem.send(0, OP_CMP | ADDR_INDL, true)
             .expect("Failed to write to memory");
-        mem.send(1, base_zp, true).expect("Failed to write to memory");
+        mem.send(1, base_zp, true)
+            .expect("Failed to write to memory");
         mem.send(u16::from(base_zp.overflowing_add(l).0), addrl, true)
             .expect("Failed to write to memory");
         mem.send(
@@ -297,7 +299,8 @@ fn test_cmp_ind_l() {
             true,
         )
         .expect("Failed to write to memory");
-        mem.send(address, vector.m, true).expect("Failed to write to memory");
+        mem.send(address, vector.m, true)
+            .expect("Failed to write to memory");
 
         let mut cpu = CPU::new(&mut mem);
         cpu.a = vector.a;
@@ -335,7 +338,8 @@ fn test_cmp_ind_h() {
         let mut mem = TestMem::new(2048);
         mem.send(0, OP_CMP | ADDR_INDH, true)
             .expect("Failed to write to memory");
-        mem.send(1, base_zp, true).expect("Failed to write to memory");
+        mem.send(1, base_zp, true)
+            .expect("Failed to write to memory");
         mem.send(u16::from(base_zp), addrl, true)
             .expect("Failed to write to memory");
         mem.send(u16::from(base_zp.overflowing_add(1).0), addrh, true)

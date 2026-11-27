@@ -1,5 +1,5 @@
 #![warn(clippy::all, clippy::pedantic)]
-#![allow(clippy::redundant_field_names)]
+#![allow(clippy::redundant_field_names, clippy::too_many_lines)]
 
 use std::collections::HashMap;
 

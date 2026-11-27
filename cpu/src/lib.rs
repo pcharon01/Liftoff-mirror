@@ -1,5 +1,9 @@
 #![warn(clippy::all, clippy::pedantic)]
-#![allow(clippy::redundant_field_names)]
+#![allow(
+    clippy::redundant_field_names,
+    clippy::too_many_lines,
+    clippy::match_wildcard_for_single_variants
+)]
 
 use std::fmt;
 use std::thread;
