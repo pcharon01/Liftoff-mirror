@@ -110,5 +110,19 @@ pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> 
             String::from("tla"),
             HashMap::from([(AddressingMode::Implied, cpu::OP_TLA)]),
         ),
+        (
+            String::from("cmp"),
+            HashMap::from([
+                (AddressingMode::Immediate, cpu::OP_CMP | cpu::ADDR_IMM),
+                (AddressingMode::Absolute, cpu::OP_CMP | cpu::ADDR_ABS),
+                (AddressingMode::ZeroPage, cpu::OP_CMP | cpu::ADDR_ZP),
+                (AddressingMode::AbsoluteH, cpu::OP_CMP | cpu::ADDR_ABSH),
+                (AddressingMode::AbsoluteL, cpu::OP_CMP | cpu::ADDR_ABSL),
+                (AddressingMode::ZeroPageL, cpu::OP_CMP | cpu::ADDR_ZPL),
+                (AddressingMode::IndirectH, cpu::OP_CMP | cpu::ADDR_INDH),
+                (AddressingMode::IndirectL, cpu::OP_CMP | cpu::ADDR_INDL),
+                (AddressingMode::Combined, cpu::OP_CMP | cpu::ADDR_CMB),
+            ]),
+        )
     ])
 }

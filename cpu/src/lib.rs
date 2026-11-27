@@ -33,6 +33,8 @@ pub const OP_STA: u8 = 0x80;
 pub const OP_STH: u8 = 0x90;
 pub const OP_STL: u8 = 0xA0;
 
+pub const OP_CMP: u8 = 0xB0;
+
 pub const OP_LDA: u8 = 0xC0;
 pub const OP_LDH: u8 = 0xD0;
 pub const OP_LDL: u8 = 0xE0;
@@ -238,7 +240,7 @@ impl<'c> CPU<'c> {
         }
     }
 
-    fn alu(&mut self, op_a: u8, op_b: u8, operation: u8) -> u8 {
+    fn alu(&mut self, op_a: u8, op_b: u8, operation: u8, with_overflow: bool) -> u8 {
         match operation {
             0x00 => {
                 let (mut result, cr) = op_a.overflowing_add(op_b);
@@ -254,7 +256,11 @@ impl<'c> CPU<'c> {
                 let z = result == 0;
 
                 self.set_carry(cr | cr2);
-                self.set_overflow(of > 0);
+
+                if with_overflow {
+                    self.set_overflow(of > 0);
+                }
+
                 self.set_neg(neg);
                 self.set_zero(z);
 
@@ -272,7 +278,11 @@ impl<'c> CPU<'c> {
                 let z = result == 0;
 
                 self.set_carry(cr);
-                self.set_overflow(of > 0);
+
+                if with_overflow {
+                    self.set_overflow(of > 0);
+                }
+
                 self.set_neg(neg);
                 self.set_zero(z);
 
@@ -383,7 +393,7 @@ impl<'c> CPU<'c> {
 
                 match self.ir & 0xF0 {
                     0..=OP_EOR => {
-                        self.a = self.alu(self.a, data, self.ir >> 4);
+                        self.a = self.alu(self.a, data, self.ir >> 4, true);
                     }
                     OP_LDA => {
                         self.a = data;
@@ -402,6 +412,9 @@ impl<'c> CPU<'c> {
 
                         self.set_neg(self.l & 0x80 > 0);
                         self.set_zero(self.l == 0);
+                    }
+                    OP_CMP => {
+                        let _ = self.alu(self.a, data, 0x01, false);
                     }
                     _ => {}
                 }
@@ -474,13 +487,21 @@ impl<'c> CPU<'c> {
                             )
                             .unwrap();
                     }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
+                    }
                     0..=OP_EOR => {
                         self.dl = self
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
                     }
                     _ => {}
                 }
@@ -528,10 +549,15 @@ impl<'c> CPU<'c> {
                             )
                             .unwrap();
                     }
+                    OP_CMP => {
+                        self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
+                    }
                     0..=OP_EOR => {
                         self.dl = self.memory.send(u16::from(self.addrl), 0, false).unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
                     }
                     _ => {}
                 }
@@ -644,13 +670,21 @@ impl<'c> CPU<'c> {
                             )
                             .unwrap();
                     }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, true);
+                    }
                     0..=OP_EOR => {
                         self.dl = self
                             .memory
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
                     }
                     _ => {}
                 }
@@ -695,7 +729,15 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+                    }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
                     }
                     OP_LDA => {
                         self.a = self
@@ -770,7 +812,15 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+                    }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
                     }
                     OP_LDA => {
                         self.a = self
@@ -837,7 +887,15 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+                    }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
                     }
                     OP_LDA => {
                         self.a = self
@@ -901,7 +959,15 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+                    }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.addrh) << 8 | u16::from(self.addrl), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
                     }
                     OP_LDA => {
                         self.a = self
@@ -933,7 +999,15 @@ impl<'c> CPU<'c> {
                             .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
                             .unwrap();
 
-                        self.a = self.alu(self.a, self.dl, self.ir >> 4);
+                        self.a = self.alu(self.a, self.dl, self.ir >> 4, true);
+                    }
+                    OP_CMP => {
+                        self.dl = self
+                            .memory
+                            .send(u16::from(self.h) << 8 | u16::from(self.l), 0, false)
+                            .unwrap();
+
+                        self.alu(self.a, self.dl, 0x01, false);
                     }
                     OP_LDA => {
                         self.a = self

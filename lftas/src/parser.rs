@@ -448,4 +448,44 @@ mod tests {
         assert_eq!(compile("sta (HL)\n", &mut output), Ok(()));
         assert_eq!(output, vec![cpu::OP_STA | cpu::ADDR_CMB]);
     }
+
+    #[test]
+    fn test_cmp() {
+        let mut output: Vec<u8> = Vec::new();
+
+        assert_eq!(compile("cmp #h35\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_IMM, 0x35]);
+        output.clear();
+
+        assert_eq!(compile("cmp $h25\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_ZP, 0x25]);
+        output.clear();
+
+        assert_eq!(compile("cmp $h133\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_ABS, 0x33, 0x01]);
+        output.clear();
+
+        assert_eq!(compile("cmp L, $h25\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_ZPL, 0x25]);
+        output.clear();
+
+        assert_eq!(compile("cmp L, $h555\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_ABSL, 0x55, 0x05]);
+        output.clear();
+
+        assert_eq!(compile("cmp H, $h256\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_ABSH, 0x56, 0x02]);
+        output.clear();
+
+        assert_eq!(compile("cmp (L, $h33)\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_INDL, 0x33]);
+        output.clear();
+
+        assert_eq!(compile("cmp H, ($h55)\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_INDH, 0x55]);
+        output.clear();
+
+        assert_eq!(compile("cmp (HL)\n", &mut output), Ok(()));
+        assert_eq!(output, vec![cpu::OP_CMP | cpu::ADDR_CMB]);
+    }
 }

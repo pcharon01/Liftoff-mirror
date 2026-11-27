@@ -5,6 +5,7 @@ use crate::*;
 
 mod adc;
 mod and;
+mod cmp;
 mod eor;
 mod flags;
 mod lda;
@@ -88,7 +89,7 @@ fn test_alu_adc() {
     assert!(!cpu.get_overflow());
 
     cpu.a = 5;
-    assert_eq!(10, cpu.alu(cpu.a, 5, 0x00));
+    assert_eq!(10, cpu.alu(cpu.a, 5, 0x00, true));
     assert!(!cpu.get_neg());
     assert!(!cpu.get_zero());
     assert!(!cpu.get_carry());
@@ -97,7 +98,7 @@ fn test_alu_adc() {
     cpu.sr = 0;
 
     cpu.a = 0xFF;
-    assert_eq!(0, cpu.alu(cpu.a, 1, 0x00));
+    assert_eq!(0, cpu.alu(cpu.a, 1, 0x00, true));
     assert!(!cpu.get_neg());
     assert!(cpu.get_zero());
     assert!(cpu.get_carry());
@@ -106,7 +107,7 @@ fn test_alu_adc() {
     cpu.sr = 0;
 
     cpu.a = 127;
-    assert_eq!(254, cpu.alu(cpu.a, 127, 0x00));
+    assert_eq!(254, cpu.alu(cpu.a, 127, 0x00, true));
     assert!(cpu.get_neg());
     assert!(!cpu.get_zero());
     assert!(!cpu.get_carry());
