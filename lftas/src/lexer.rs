@@ -82,6 +82,7 @@ impl<'l> Lexer<'l> {
         }
     }
 
+    // BUG: When working in base 10, encounter of a hex character triggers add with overflow
     fn num_add_digit(&mut self, symbol: char, radix: u32) {
         self.token = match self.token {
             LexerToken::Num { value } => {

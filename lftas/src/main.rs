@@ -11,6 +11,9 @@ mod lexer;
 mod opcodes;
 mod parser;
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Parser)]
 struct CliOptions {
     /// If present, output the compiled binary to OUTPUTFILENAME
