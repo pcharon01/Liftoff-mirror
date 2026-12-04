@@ -16,7 +16,7 @@ This project is built using the latest Rust stable version, tested with Rust
 
 The assembler can be invoked from the project's top-level directory by running
 ```
-cargo run --bin lftasm -- program.asm
+cargo run --bin lftas -- program.asm
 ```
 This will compile `program.asm` to `program.asm.bin`.
 
