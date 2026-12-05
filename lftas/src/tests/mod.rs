@@ -1,6 +1,7 @@
 use super::*;
 
 mod adc;
+mod sbc;
 
 fn compile(code: &str, mut output: &mut Vec<u8>) -> Result<(), String> {
     let mut p = parser::Parser::new(code, &mut output, false);
