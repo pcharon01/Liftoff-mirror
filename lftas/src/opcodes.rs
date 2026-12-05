@@ -72,9 +72,15 @@ pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> 
         (
             String::from("eor"),
             HashMap::from([
-                (AddressingMode::Immediate, cpu::OP_EOR | cpu::ADDR_ABS),
+                (AddressingMode::Immediate, cpu::OP_EOR | cpu::ADDR_IMM),
                 (AddressingMode::Absolute, cpu::OP_EOR | cpu::ADDR_ABS),
                 (AddressingMode::ZeroPage, cpu::OP_EOR | cpu::ADDR_ZP),
+                (AddressingMode::ZeroPageL, cpu::OP_EOR | cpu::ADDR_ZPL),
+                (AddressingMode::AbsoluteL, cpu::OP_EOR | cpu::ADDR_ABSL),
+                (AddressingMode::AbsoluteH, cpu::OP_EOR | cpu::ADDR_ABSH),
+                (AddressingMode::IndirectL, cpu::OP_EOR | cpu::ADDR_INDL),
+                (AddressingMode::IndirectH, cpu::OP_EOR | cpu::ADDR_INDH),
+                (AddressingMode::Combined, cpu::OP_EOR | cpu::ADDR_CMB),
             ]),
         ),
         (
