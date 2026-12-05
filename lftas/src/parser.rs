@@ -208,6 +208,7 @@ impl<'p> Parser<'p> {
             ParserFSMState::IndirectL { instruction } => match token {
                 LexerToken::Address { value } => {
                     if let Some(&opcode) = instruction.get(&AddressingMode::IndirectL) {
+                        // BUG: Investugate potential panic on invalid decimal literal
                         let out = [opcode, value.try_into().unwrap()];
                         self.output.write_all(&out).unwrap();
 
