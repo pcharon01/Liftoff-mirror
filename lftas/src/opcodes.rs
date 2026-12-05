@@ -53,6 +53,12 @@ pub fn generate_opcodes_table() -> HashMap<String, HashMap<AddressingMode, u8>> 
                 (AddressingMode::Immediate, cpu::OP_AND | cpu::ADDR_IMM),
                 (AddressingMode::Absolute, cpu::OP_AND | cpu::ADDR_ABS),
                 (AddressingMode::ZeroPage, cpu::OP_AND | cpu::ADDR_ZP),
+                (AddressingMode::ZeroPageL, cpu::OP_AND | cpu::ADDR_ZPL),
+                (AddressingMode::AbsoluteL, cpu::OP_AND | cpu::ADDR_ABSL),
+                (AddressingMode::AbsoluteH, cpu::OP_AND | cpu::ADDR_ABSH),
+                (AddressingMode::IndirectL, cpu::OP_AND | cpu::ADDR_INDL),
+                (AddressingMode::IndirectH, cpu::OP_AND | cpu::ADDR_INDH),
+                (AddressingMode::Combined, cpu::OP_AND | cpu::ADDR_CMB),
             ]),
         ),
         (

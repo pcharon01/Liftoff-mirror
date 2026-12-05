@@ -1,6 +1,7 @@
 use super::*;
 
 mod adc;
+mod and;
 mod sbc;
 
 fn compile(code: &str, mut output: &mut Vec<u8>) -> Result<(), String> {
